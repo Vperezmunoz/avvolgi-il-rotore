@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avvolgi il rotore</title>
+<style>
+:root{--ink:#3a3f45;--soft:#5f6770;--line:#e3e6e8;--green:#3a9412;--green-d:#2a6e0c;--blue:#1479b8;--blue-d:#0e5a8a;--copper:#c8692c;--copper-d:#994a18;--red:#c8312b;--red-d:#97211c}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font:600 1.25rem/1.4 Nunito,ui-rounded,"Segoe UI",system-ui,sans-serif}
+header{max-width:100rem;width:100%;margin:0 auto;padding:1rem 2rem 0.5rem;display:flex;gap:1.5rem;align-items:center}
+.bar{flex:1;height:1.125rem;border-radius:0.5625rem;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:0.5625rem;background:var(--copper);transition:width .5s}
+.stat{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;align-items:center;gap:0.375rem}
+.stat svg{width:1.5rem;height:1.5rem}
+main{flex:1;max-width:100rem;width:100%;margin:0 auto;padding:0.5rem 2rem;display:grid;gap:2rem}
+#stage{display:contents}
+.view{background:#eaf5fc;border-radius:1.25rem;padding:0.875rem}
+canvas{display:block;width:100%}
+#iso{height:15rem}#cut{height:5.25rem}
+.cap{font-size:1rem;color:#4a5a66;margin:0.375rem 0 0.25rem}
+.hud{display:flex;flex-wrap:wrap;gap:0.125rem 1.125rem;font-size:1.0625rem;margin-top:0.5rem}
+.hud b,.num{font-weight:800;font-variant-numeric:tabular-nums}
+.note{border:0.125rem solid var(--line);border-radius:1rem;padding:0.625rem 1rem}
+.noteh{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.link{background:none;box-shadow:none;color:var(--blue);padding:0.125rem 0.25rem;font-size:1.0625rem;text-decoration:underline}
+.link:active:not(:disabled){transform:none}
+table{border-collapse:collapse;width:100%;font-size:1.0625rem}
+td{padding:0.25rem 0;border-top:0.125rem solid var(--line)}
+td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+tr.found td:last-child{color:var(--copper-d)}
+.unit{color:var(--copper-d);font-weight:800;font-size:1.125rem;margin:0}
+h1{font-size:2.875rem;line-height:1.1;margin:0 0 0.75rem;font-weight:800}
+h2{font-size:2.125rem;line-height:1.15;margin:0.125rem 0 0.875rem;font-weight:800;text-wrap:balance}
+h3{font-size:1.25rem;margin:1rem 0 0.5rem;font-weight:800}
+p{margin:0 0 0.75rem}
+.talk{display:flex;gap:1.125rem;align-items:center}
+.talk svg{display:block;width:5.5rem}
+.talk>*:first-child{flex:none}
+.bubble{position:relative;border:0.125rem solid var(--line);border-radius:1rem;padding:0.75rem 1rem;flex:1}
+.bubble:before{content:"";position:absolute;left:-0.5625rem;top:50%;width:0.875rem;height:0.875rem;background:#fff;border:solid var(--line);border-width:0 0 0.125rem 0.125rem;transform:translateY(-50%) rotate(45deg)}
+.buddy{animation:bob 2.6s ease-in-out infinite}
+.buddy.happy{animation:hop .5s ease-out 2}
+@keyframes bob{50%{transform:translateY(-0.25rem)}}
+@keyframes hop{50%{transform:translateY(-0.875rem)}}
+ol.how{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:0.5rem}
+ol.how li{counter-increment:n;padding-left:2.625rem;position:relative;min-height:1.875rem}
+ol.how li:before{content:counter(n);position:absolute;left:0;top:-0.0625rem;width:1.875rem;height:1.875rem;border-radius:50%;background:#dcf0fb;color:var(--blue-d);font-weight:800;font-size:1.0625rem;display:grid;place-items:center}
+.formula{background:#fff6dc;border-radius:0.75rem;padding:0.625rem 1rem;margin-top:0.875rem;font-weight:800;color:#5c4300}
+.dia{overflow:visible;display:block;width:100%;max-width:27.5rem;margin:0.25rem auto 0}
+.dia text{font:700 13px Nunito,ui-rounded,"Segoe UI",sans-serif;fill:#3a3f45}
+.chips{display:flex;flex-wrap:wrap;gap:0.5rem}
+.chips span{border:0.125rem solid var(--line);border-bottom-width:0.25rem;border-radius:0.75rem;padding:0.25rem 0.75rem;font-size:1.0625rem}
+.chips b{font-weight:800;color:var(--copper-d);font-variant-numeric:tabular-nums}
+label{display:block;font-weight:800;margin:0.875rem 0 0.375rem}
+.in{display:flex;align-items:center;gap:0.625rem;font-weight:800;font-size:1.375rem}
+input[type=text],input[type=number],select,textarea{font:inherit;font-weight:800;color:inherit;padding:0.625rem 1rem;border:0.125rem solid #9aa3ab;border-radius:0.875rem;background:#f7f8f9;width:15rem;max-width:100%}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem}
+.three input{width:100%}.three label{font-size:1.0625rem}
+input.ok{border-color:var(--green);background:#eaf7e2}
+input.no{border-color:var(--red);background:#fdeceb;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-0.375rem)}75%{transform:translateX(0.375rem)}}
+.opts{display:grid;gap:0.625rem}
+.opts label{display:flex;gap:0.75rem;align-items:center;margin:0;padding:0.6875rem 1rem;border:0.125rem solid var(--line);border-bottom-width:0.25rem;border-radius:1rem;font-weight:700;cursor:pointer;line-height:1.3}
+.opts label:hover{background:#f7f8f9}
+.opts label:has(:checked){border-color:var(--blue);background:#e8f4fc}
+.opts label.ok{border-color:var(--green)!important;background:#eaf7e2!important}
+.opts label.no{border-color:var(--red)!important;background:#fdeceb!important}
+.opts input{width:1.375rem;height:1.375rem;flex:none;accent-color:var(--blue)}
+.parts{margin:0.75rem 0 0;padding:0;list-style:none;display:grid;gap:0.375rem}
+.parts li{display:flex;gap:0.875rem}.parts b{flex:0 0 auto;min-width:1.875rem;max-width:7.5rem;font-weight:800;color:var(--copper-d)}
+button{font:inherit;font-weight:800;padding:0.75rem 1.5rem;border-radius:1rem;border:0;background:var(--green);box-shadow:0 0.25rem 0 var(--green-d);color:#fff;cursor:pointer}
+button:active:not(:disabled){transform:translateY(0.25rem)}
+button.alt{background:#fff;color:var(--blue-d);border:0.125rem solid var(--line);box-shadow:0 0.1875rem 0 var(--line);padding:0.625rem 1.125rem}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:0.1875rem solid #1479b8;outline-offset:0.1875rem}
+.row{display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:0.875rem;align-items:center}
+footer{border-top:0.125rem solid var(--line);background:#fff;z-index:2;position:sticky;bottom:0}
+footer.good{background:#dcf5cd;border-color:#dcf5cd;color:#1f5207}
+footer.bad{background:#ffe1df;border-color:#ffe1df;color:#7d1712}
+footer.hint{background:#fff1c9;border-color:#fff1c9;color:#543c00}
+footer.bad #go{background:var(--red);box-shadow:0 0.25rem 0 var(--red-d)}
+.foot{max-width:100rem;margin:0 auto;padding:0.625rem 2rem;display:flex;gap:1.25rem;align-items:center}
+#msg{flex:1;line-height:1.32}#msg p{margin:0}#msg .h{font-size:1.5rem;font-weight:800}
+#go{min-width:11.25rem}
+#demo{background:#2b3440;color:#fff}
+#demo .foot{padding:0.5rem 2rem;flex-wrap:wrap;gap:0.75rem}
+#demo select{width:auto;max-width:26.25rem;padding:0.375rem 0.625rem;color:var(--ink);font-size:1.0625rem}
+#demo button{padding:0.4375rem 1rem;font-size:1.0625rem}
+#demo label{margin:0;font-size:1.0625rem;display:flex;gap:0.5rem;align-items:center}
+.more{background:#e8f4fc;border-radius:.75rem;padding:.625rem 1rem;margin-top:.875rem;font-size:1.125rem;color:#17405a}
+.more b{font-weight:800}
+.path{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
+.path li{display:flex;gap:1rem;align-items:center}
+.path i{flex:0 0 3.375rem;height:3.125rem;border-radius:50%;background:var(--copper);box-shadow:0 0.3125rem 0 var(--copper-d);color:#fff;font-weight:800;font-size:1.375rem;font-style:normal;display:grid;place-items:center}
+.path b{display:block;font-weight:800;font-size:1.375rem}.path span{color:var(--soft);font-size:1.125rem}
+.tiles{display:flex;gap:0.75rem;flex-wrap:wrap;margin:0.875rem 0}
+.tiles div{flex:1 1 8.125rem;border:0.125rem solid var(--line);border-bottom-width:0.3125rem;border-radius:1rem;padding:0.625rem;text-align:center;color:var(--soft);font-size:1.0625rem}
+.tiles b{display:block;white-space:nowrap;font-size:1.75rem;font-weight:800;color:var(--copper-d);font-variant-numeric:tabular-nums}
+.tiles.two div{flex-basis:40%}
+.send{border:0.125rem solid var(--blue);border-radius:1.25rem;padding:1.125rem 1.375rem;background:#f3f9fd}
+textarea{width:100%;resize:none;font-size:0.9375rem;font-weight:600;font-family:Consolas,monospace;display:block}
+input[type=range]{width:100%;accent-color:var(--copper)}
+.bit{position:fixed;top:-1.25rem;width:0.625rem;height:0.875rem;border-radius:0.1875rem;z-index:5;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.over{position:fixed;inset:0;background:#fff;z-index:9;overflow:auto;padding:1.75rem 2.5rem}
+.over>div{max-width:95rem;margin:0 auto}
+.overh{display:flex;justify-content:space-between;align-items:center;gap:1.25rem}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem 3rem;align-items:start}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 1.25rem}
+.pair input,.pair select{width:100%}
+.err{color:var(--red-d);margin-top:0.625rem}
+#report{flex:1;display:grid;grid-template-columns:21.875rem minmax(0,1fr) 26.875rem;gap:2.25rem;padding:1.25rem 2rem;max-width:100rem;width:100%;margin:0 auto}
+#report h2{margin-bottom:0.5rem}
+.rows{display:grid;gap:0.1875rem;font-size:1rem}
+.rh,.rr{display:grid;grid-template-columns:minmax(0,1fr) 13.125rem 3.75rem 3.75rem;gap:0.75rem;align-items:center}
+.rh{color:var(--soft);font-size:0.9375rem}.rh span:nth-child(n+3),.rr span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+.rr.new{border-top:0.125rem solid var(--line);padding-top:0.1875rem}
+.rr>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{display:flex;align-items:center;gap:0.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.track i{height:0.875rem;border-radius:0 0.25rem 0.25rem 0;background:#e0a988;flex:none}
+.rr.top{font-weight:800}.rr.top .track i{background:var(--copper-d)}
+.card{border:0.125rem solid var(--line);border-radius:1rem;padding:0.75rem 1rem;margin-bottom:0.75rem;font-size:1.0625rem}
+.card p{margin:0.25rem 0 0}.card b{font-weight:800}
+.flag{background:#fff1c9;color:#543c00;border-radius:0.75rem;padding:0.5rem 0.875rem;font-size:1.0625rem;margin-bottom:0.625rem}
+[hidden]{display:none!important}
+@media (min-width:861px) and (min-aspect-ratio:5/4){
+html{font-size:min(1vw,1.7778vh)}
+body{height:100vh;overflow:hidden}
+main{grid-template-columns:25rem minmax(0,1fr);min-height:0}
+main.solo{grid-template-columns:minmax(0,1fr)}
+.solo #stage{display:none}
+#stage{display:flex;flex-direction:column;gap:0.75rem;min-height:0;overflow:hidden}
+.view{flex:none}
+#panel{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:2.5rem;min-height:0}
+.solo #panel{padding:1.75rem 3.75rem 0;gap:5.625rem}
+.cell{min-height:0;overflow:hidden;padding:0.25rem}
+footer{height:7.875rem;flex:none;position:static}
+footer>.foot{height:100%}
+#report{min-height:0}#report>div{min-height:0;overflow:hidden}
+}
+@media not all and (min-width:861px) and (min-aspect-ratio:5/4){
+.solo #stage{display:none}
+.view{order:0}#panel{order:1}.note{order:2}
+main,#report{padding:0.5rem 1.125rem;grid-template-columns:minmax(0,1fr)}
+.cols,.three{grid-template-columns:minmax(0,1fr)}
+header{padding:0.75rem 1.125rem;flex-wrap:wrap;gap:0.5rem 1.125rem}.bar{flex-basis:100%}
+.cell+.cell{margin-top:1.25rem}
+.foot{padding:0.75rem 1.125rem;flex-wrap:wrap}#msg:not(:empty){flex-basis:100%;order:-1}#go{margin-left:auto;min-width:7.5rem}
+h1{font-size:2.25rem}h2{font-size:1.6875rem}
+body{font-size:1.125rem}
+.rh,.rr{grid-template-columns:minmax(0,1fr) 6.875rem 2.75rem}.rh span:nth-child(4),.rr span:nth-child(4){display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section id="demo" hidden aria-label="Comandi della demo"></section>
+<header>
+  <div class="bar" id="bar" role="progressbar" aria-label="Avanzamento" aria-valuemin="0"><i></i></div>
+  <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1 4 14h6l-1 9 10-14h-7z" fill="#f08a24"/></svg><span id="streak"></span></div>
+  <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1 3.400 7 7.600 1-5.600 5.300L18.800 22 12 18.300 5.200 22l1.400-7.700L1 9l7.600-1z" fill="#ffc93c" stroke="#d99a00"/></svg><span id="score"></span></div>
+</header>
+<main id="main">
+  <div id="stage">
+    <div class="view">
+      <canvas id="iso" role="img" aria-label="Vista 3D del nucleo di ferro e dell'avvolgimento di rame"></canvas>
+      <p class="cap">Taglio a metà. Ogni punto è una spira.</p>
+      <canvas id="cut" role="img" aria-label="Sezione con gli strati di filo ai due lati del nucleo"></canvas>
+      <div class="hud"><span>Spire <b id="hTurns"></b></span><span>Strato <b id="hLayer"></b></span><span>Misure <b id="hSize"></b></span></div>
+    </div>
+    <div class="note"><div class="noteh"><span>Il tuo quaderno</span><button class="link" id="all">Vedi tutto</button></div><table id="book"></table></div>
+  </div>
+  <section id="panel"></section>
+</main>
+<footer id="foot"><div class="foot"><button class="alt" id="hint">Suggerimento</button><button class="alt" id="reveal">Mostra la risposta</button><div id="msg" role="status"></div><button id="go"></button></div></footer>
+<section id="notes" class="over" hidden></section>
+<section id="teacher" class="over" hidden></section>
+<script>
+"use strict";
+const MODE = "student"; // "student", "demo" (presenter controls) or "report" (class report)
+const DEMO = MODE==="demo";
+const TEMPS = [20, 150, 198]; // degrees C. The first one must stay 20, the reference temperature of the copper data
+/* ---------- Exercise values: edit here, or open the page with #teacher at the end of the address ---------- */
+const DEFAULTS = {
+  a: 30,      // core side 1, mm (the cable wraps around a x b)
+  b: 50,      // core side 2, mm
+  h: 20,      // core height, mm (decides how many turns fit side by side)
+  d: 0.5,     // cable diameter, mm
+  n: 1600,    // number of turns; a multiple of the turns per layer (40) fills every layer
+  v: 3,       // voltage, V
+  corner: "square" // "square" or "round" corners
+};
+const RHO = 1.68e-8, ALPHA = 0.00393; // copper at 20 degrees C
+
+const P = {...DEFAULTS};
+const q = new URLSearchParams(location.search);
+for (const k of ["a","b","h","d","n","v"]) { const x = Number(q.get(k)); if (q.has(k) && x > 0 && isFinite(x)) P[k] = x; }
+if (["square","round"].includes(q.get("corner"))) P.corner = q.get("corner");
+P.n = Math.round(P.n);
+if (P.d > P.h || P.n < 1 || P.n > 20000) Object.assign(P, DEFAULTS);
+if (Math.floor(P.n/Math.floor(P.h/P.d+1e-9)) < 2) Object.assign(P, DEFAULTS); // the lesson needs at least two full layers
+/* ---------- Physics ---------- */
+function solve(p){
+  const per = Math.floor(p.h/p.d + 1e-9);
+  const full = Math.floor(p.n/per), left = p.n - full*per;
+  const grow = p.corner === "round" ? 2*Math.PI*p.d : 8*p.d;   // extra length per turn, layer to layer
+  const base = 2*(p.a+p.b), first = base + grow/2;             // measured along the cable's center line
+  const lay = k => first + (k-1)*grow;
+  let mm = 0; for (let k=1;k<=full;k++) mm += per*lay(k);
+  mm += left*lay(full+1);
+  const L = mm/1000, area = Math.PI*p.d*p.d/4;
+  const R20 = RHO*L/(area*1e-6), R = t => R20*(1+ALPHA*(t-20));
+  const layers = full + (left?1:0);
+  return {per,full,left,grow,base,first,lay,L,area,R20,R,layers,I:t=>p.v/R(t),naive:p.n*base/1000};
+}
+const S = solve(P);
+function turnsFor(meters){
+  let mm = meters*1000, t = 0;
+  for (let k=1; t<P.n; k++){
+    const c = Math.min(S.per, P.n-t), fit = Math.floor(mm/S.lay(k)+1e-9);
+    if (fit < c) return t+fit;
+    t += c; mm -= c*S.lay(k);
+  }
+  return t;
+}
+const f = (x,dp=0) => x.toLocaleString("it-IT",{useGrouping:"always",minimumFractionDigits:dp,maximumFractionDigits:dp});
+const g = x => String(+x.toFixed(3)).replace(".",",");
+
+/* Accepts 1278.5, 1,278.5, 1278,5 and 1.278,5. Ambiguous input returns both readings. */
+function readings(s){
+  s = s.trim().replace(/\s/g,"");
+  const out = [];
+  if (/^[+-]?(\d*|[1-9]\d{0,2}(,\d{3})+)(\.\d*)?$/.test(s)) out.push(s.replace(/,/g,""));                    // 1,278.5 or 1278.5
+  if (/^[+-]?(\d*|[1-9]\d{0,2}(\.\d{3})+)(,\d*)?$/.test(s)) out.push(s.replace(/\./g,"").replace(",","."));   // 1.278,5 or 1278,5
+  return [...new Set(out.filter(x=>/\d/.test(x)).map(Number).filter(isFinite))];
+}
+const near = (x,v,tol) => Math.abs(x-v) <= Math.abs(v)*tol + 1e-9;
+
+/* ---------- Pictures ---------- */
+const round = P.corner === "round";
+const cm = x => g(x/10)+" cm";
+const svg = (body,h=120) => `<svg class="dia" viewBox="0 0 320 ${h}" aria-hidden="true">${body}</svg>`;
+const T = (x,y,s,a="middle") => `<text x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+const ln = (x1,y1,x2,y2,c="#3a3f45",w=2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>`;
+const dot = (x,y,r,c="#d47a3c") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#994a18" stroke-width="1"/>`;
+const range = n => [...Array(n).keys()];
+const rr = round ? 14 : 0;
+const loop = (o,c,w,dash="") => `<rect x="${90-o}" y="${40-o}" width="${140+2*o}" height="${60+2*o}" rx="${round?o:0}" fill="none" stroke="${c}" stroke-width="${w}" ${dash}/>`;
+const PIC = {
+  per: svg(`<rect x="110" y="10" width="90" height="100" rx="4" fill="#8a959e"/><text x="155" y="65" text-anchor="middle" style="fill:#fff">Ferro</text>${range(8).map(i=>dot(207,16.500+i*12.500,6)).join("")}${ln(96,10,96,110)}${ln(91,10,101,10)}${ln(91,110,101,110)}${T(86,65,cm(P.h),"end")}${ln(216,16,236,16)}${T(241,21,g(P.d)+" mm","start")}`),
+  layers: svg(`<rect x="20" y="10" width="70" height="100" rx="4" fill="#8a959e"/><text x="55" y="65" text-anchor="middle" style="fill:#fff">Ferro</text>${range(S.left?6:5).map(k=>range(k<5?8:3).map(i=>dot(97+k*13,103.500-i*12.500,6,k%2?"#b5622b":"#dc8a50")).join("")).join("")}${S.left?ln(170,85,200,85)+T(205,90,"Ultimo strato, non pieno","start"):""}${ln(154,30,200,30)}${T(205,35,"Strati pieni","start")}`),
+  first: svg(`<rect x="90" y="40" width="140" height="60" fill="#8a959e"/>${loop(8,"#e3a57c",16)}${loop(8,"#7a3509",2,'stroke-dasharray="5 4"')}<text x="160" y="93" text-anchor="middle" style="fill:#fff">${cm(P.b)}</text><text x="97" y="75" style="fill:#fff">${cm(P.a)}</text>${T(160,14,"Linea tratteggiata: centro del filo")}`,124),
+  grow: svg(`<rect x="90" y="40" width="140" height="60" fill="#8a959e"/>${loop(7,"#e3a57c",13)}${loop(21,"#cf8450",13)}${loop(7,"#7a3509",2,'stroke-dasharray="5 4"')}${loop(21,"#7a3509",2,'stroke-dasharray="5 4"')}${ln(251,70,266,70)}${T(270,66,"1 diameter","start").replace("1 diameter","+ 1")}${T(270,82,"diametro","start")}${ln(54,70,69,70)}${T(50,66,"+ 1","end")}${T(50,82,"diametro","end")}`,136),
+  avg: svg(`${range(9).map(i=>`<rect x="${40+i*27}" y="${76-i*7}" width="20" height="${24+i*7}" rx="4" fill="${i===0||i===8?"#c8692c":"#efc3a4"}"/>`).join("")}<line x1="30" y1="48" x2="290" y2="48" stroke="#1479b8" stroke-width="2.500" stroke-dasharray="6 4"/>${T(30,41,"Media","start")}${T(50,116,"Strato 1")}${T(266,116,"Strato "+S.full)}`,122),
+  area: svg(`<circle cx="160" cy="60" r="50" fill="#e3a57c" stroke="#994a18" stroke-width="3"/>${ln(160,60,210,60)}<circle cx="160" cy="60" r="4" fill="#3a3f45"/>${T(185,53,"r")}${T(222,65,"r = half the diameter","start").replace("r = half the diameter","r = metà del")}${T(222,81,"diametro","start")}`),
+  wire: svg(`<rect x="50" y="42" width="220" height="30" fill="#d98a55"/><ellipse cx="270" cy="57" rx="9" ry="15" fill="#f0b58f" stroke="#994a18" stroke-width="2"/><ellipse cx="50" cy="57" rx="9" ry="15" fill="#d98a55"/>${ln(50,90,270,90)}${ln(50,85,50,95)}${ln(270,85,270,95)}${T(160,110,"L: lunghezza del filo")}${ln(272,48,284,30)}${T(284,24,"A: sezione")}`,118),
+  temp: svg([[TEMPS[0]+" °C",18,"#1479b8",80],[TEMPS[1]+" °C",52,"#c8692c",160],[TEMPS[2]+" °C",68,"#c8312b",240]].map(([t,h,c,x])=>`<rect x="${x-8}" y="8" width="16" height="78" rx="8" fill="#fff" stroke="#9aa3ab" stroke-width="2"/><rect x="${x-4}" y="${84-h}" width="8" height="${h}" fill="${c}"/><circle cx="${x}" cy="88" r="12" fill="${c}"/>${T(x,118,t)}`).join(""),124),
+  coils: svg(`${range(10).map(i=>dot(48,14+i*9.500,4.500)+dot(92,14+i*9.500,4.500)).join("")}${[60,70,80].map(x=>ln(x,8,x,106,"#1479b8",2)+`<path d="m${x-4} 58 4-8 4 8z" fill="#1479b8"/>`).join("")}${T(70,124,"Bobina lunga")}${range(4).map(i=>dot(180,43+i*9.500,4.500)+dot(280,43+i*9.500,4.500)).join("")}<path d="M185 8Q212 57 185 106M208 8Q222 57 208 106M230 8V106M252 8Q238 57 252 106M275 8Q248 57 275 106" fill="none" stroke="#1479b8" stroke-width="2"/>${[198.500,215,230,245,261.500].map(x=>`<path d="m${x-4} 61 4-8 4 8z" fill="#1479b8"/>`).join("")}${T(230,124,"Bobina corta e larga")}`,130),
+  diag: svg(`${range(6).map(i=>dot(96,24+i*11,5)+dot(224,24+i*11,5)).join("")}<rect x="101" y="18" width="118" height="67" fill="#f3f6f8"/>${ln(101,85,219,18,"#1479b8",3)}<text x="150" y="42" text-anchor="middle" style="fill:#0e5a8a">diagonale</text>${ln(78,18,78,85)}${ln(73,18,83,18)}${ln(73,85,83,85)}${T(68,56,"altezza h","end")}${ln(101,98,219,98)}${ln(101,93,101,103)}${ln(219,93,219,103)}${T(160,117,"larghezza D")}`,124),
+  air: svg(`<path d="M150 44C150-8 62-4 62 62S150 132 150 80M170 44C170-8 258-4 258 62S170 132 170 80M144 44C140 14 100 14 100 62S140 110 144 80M176 44C180 14 220 14 220 62S180 110 176 80" fill="none" stroke="#1479b8" stroke-width="2"/><rect x="132" y="42" width="56" height="40" fill="#8a959e"/>${range(4).map(i=>dot(127,47+i*10,4.500)+dot(193,47+i*10,4.500)).join("")}<text x="160" y="67" text-anchor="middle" style="fill:#fff">Ferro</text>${T(40,67,"Aria")}${T(280,67,"Aria")}`,126),
+  line: svg(`${ln(30,8,30,112)}${ln(30,95,300,95)}<path d="M30 102.300 290 13" stroke="#c8692c" stroke-width="3" stroke-dasharray="7 4"/><path d="M30 93Q55 93 81 84.700L290 13" fill="none" stroke="#1479b8" stroke-width="3"/>${dot(191,47,5)}${ln(191,91,191,99)}${T(191,113,"20 °C")}${T(24,14,"R","end")}${T(24,99,"0","end")}${T(66,64,"rame vero").replace("<text","<text style='fill:#0e5a8a'")}${T(52,117,"formula").replace("<text","<text style='fill:#994a18'")}`,122),
+  circuit: svg(`<path d="M70 48V20H250V38M70 64V100H250V82" fill="none" stroke="#3a3f45" stroke-width="3"/>${ln(54,48,86,48,"#3a3f45",4)}${ln(62,64,78,64,"#3a3f45",7)}${T(46,61,g(P.v)+" V","end")}<rect x="236" y="38" width="28" height="44" rx="6" fill="#d98a55" stroke="#994a18" stroke-width="2"/>${range(4).map(i=>ln(236,46+i*9,264,46+i*9,"#994a18",1.500)).join("")}${T(272,65,"R","start")}<path d="m150 12 14 8-14 8z" fill="#1479b8"/>${T(157,45,"Corrente I")}`)
+};
+function buddy(mood="",cls=""){
+  const eyes = mood==="happy" ? `<path d="M34 50q6-8 12 0M56 50q6-8 12 0" fill="none" stroke="#3a3f45" stroke-width="3.500" stroke-linecap="round"/>`
+    : `<circle cx="40" cy="48" r="9" fill="#fff"/><circle cx="62" cy="48" r="9" fill="#fff"/><circle cx="42" cy="49" r="4.500" fill="#3a3f45"/><circle cx="60" cy="49" r="4.500" fill="#3a3f45"/>`;
+  const mouth = mood==="sad" ? "M43 72q8-8 16 0" : mood==="happy" ? "M40 62q11 16 22 0z" : "M43 65q8 7 16 0";
+  return `<svg class="buddy ${mood==="happy"?"happy":""} ${cls}" viewBox="0 0 102 112" aria-hidden="true"><path d="M36 96v10M66 96v10" stroke="#5d6871" stroke-width="7" stroke-linecap="round"/><path d="M84 60q16 2 12 ${mood==="happy"?-18:16}M18 60q-16 2-12 ${mood==="happy"?-18:16}" fill="none" stroke="#c8692c" stroke-width="5" stroke-linecap="round"/><rect x="18" y="22" width="66" height="66" rx="8" fill="#d47a3c"/>${range(6).map(i=>`<line x1="18" x2="84" y1="${32+i*10}" y2="${32+i*10}" stroke="#994a18" stroke-opacity=".35" stroke-width="2"/>`).join("")}<rect x="10" y="12" width="82" height="13" rx="6.500" fill="#77828c"/><rect x="10" y="85" width="82" height="13" rx="6.500" fill="#77828c"/>${eyes}<path d="${mouth}" fill="${mood==="happy"?"#7a2d10":"none"}" stroke="#3a3f45" stroke-width="3" stroke-linecap="round"/></svg>`;
+}
+
+/* ---------- Magnetic field (center of the coil, cable only, no iron) ---------- */
+const MU0 = 4e-7*Math.PI, I20 = S.I(20);
+const nPer = S.per/(P.h/1000);                                        // turns per meter
+const Blong = MU0*nPer*I20*1000;                                      // mT, very long coil
+const Dmm = Math.sqrt(4*(P.a+P.d)*(P.b+P.d)/Math.PI);                 // round coil with the same area
+const diag = Math.hypot(P.h,Dmm), Bshort = MU0*S.per*I20/(diag/1000)*1000;
+const isLong = P.h/diag >= .9;
+// Reference value for a rectangular coil: long-coil field times the share of directions the winding covers
+function exact(k,turns){ const a=(P.a+(2*k-1)*P.d)/2, b=(P.b+(2*k-1)*P.d)/2, z=P.h/2;
+  return Blong*turns/S.per*(1-2/Math.PI*Math.atan(a*b/(z*Math.hypot(a,b,z)))); }
+const B1 = exact(1,S.per), Ball = range(S.full).reduce((s,i)=>s+exact(i+1,S.per),0)+(S.left?exact(S.full+1,S.left):0);
+
+/* ---------- Steps ---------- */
+const UNITS = [["Riempi il nucleo","Quante spire ci stanno e quanti strati servono"],["Misura il filo","Quanto è lungo il filo quando gli strati si sovrappongono"],["Trova la resistenza","Quanto è difficile per la corrente passare nel filo"],["Cambia la temperatura",`Che cosa succede a ${TEMPS[1]} °C e a ${TEMPS[2]} °C`],["Accendi il motore",`Quanta corrente passa a ${g(P.v)} V`],["Crea il campo magnetico","Prevedi, metti alla prova e controlla una formula prima di fidarti"]];
+const V = {
+  h:["Altezza del nucleo",cm(P.h)], d:["Diametro del filo",g(P.d)+" mm"], n:["Spire da avvolgere",f(P.n)], ab:["Sezione del nucleo",`${g(P.a/10)} × ${g(P.b/10)} cm`], v:["Tensione",g(P.v)+" V"],
+  rho:["Resistività ρ","1,68 × 10⁻⁸ Ω·m"], al:["Coefficiente α","0,00393 per °C"],
+  per:["Spire per strato",""+S.per], full:[S.left?"Strati completi":"Strati",""+S.full], left:["Spire nell'ultimo strato",""+S.left],
+  first:["Prima spira",f(S.first,round?2:1)+" mm"], grow:["Aumento per strato",f(S.grow,round?2:1)+" mm"]
+};
+const lastF = S.lay(S.full), avg = (S.first+lastF)/2, fullT = S.full*S.per, fullL = avg*fullT/1000, dp = round?2:1;
+Object.assign(V,{last:[`Spira nello strato ${S.full}`,f(lastF,dp)+" mm"],avg:["Spira media",f(avg,dp)+" mm"],fl:["Filo negli strati completi",f(fullL,1)+" m"],L:["Lunghezza totale del filo",f(S.L,1)+" m"],A:["Area della sezione del filo",f(S.area,3)+" mm²"],R20:["Resistenza a 20 °C",f(S.R20,2)+" Ω"]});
+for (const t of TEMPS.slice(1)) V["R"+t]=[`Resistenza a ${t} °C`,f(S.R(t),2)+" Ω"];
+for (const t of TEMPS) V["I"+t]=[`Corrente a ${t} °C`,f(S.I(t),3)+" A"];
+Object.assign(V,{per1:["Spire nel primo strato",""+S.per],mu:["Costante μ₀","4π × 10⁻⁷ T·m/A"],np:["Spire per metro n",f(nPer)+" al metro"],BL:["Campo, formula bobina lunga",f(Blong,3)+" mT"],D:["Larghezza della bobina D",f(Dmm/10,2)+" cm"],dg:["Diagonale della bobina",f(diag/10,2)+" cm"],BS:["Campo del primo strato",f(Bshort,3)+" mT"]});
+const one = (k,l,u,v,tol,d=[]) => [{k,l,u,v,tol,d}];
+const times = g(+(P.n/S.per).toFixed(1));
+const STEPS = [
+ {u:0,q:"Quante spire ci stanno in uno strato?",pic:"per",need:["h","d"],
+  say:"Avvolgiamo il filo attorno al nucleo di ferro. Le spire stanno una accanto all'altra, dal basso fino in cima al nucleo.",
+  how:["Trasforma l'altezza del nucleo da cm a mm.","Dividi l'altezza per il diametro del filo.","Se il risultato ha dei decimali, arrotonda per difetto. Mezza spira non ci sta."],
+  formula:"Spire per strato = altezza del nucleo ÷ diametro del filo",
+  more:"Una <b>spira</b> è un giro completo del filo attorno al nucleo. Uno <b>strato</b> è un gruppo di spire vicine che copre tutta l'altezza. Prima di dividere, le due misure devono avere la stessa unità.",
+  f:one("per","Spire in uno strato","spire",S.per,0,[[P.h/P.d,"Ci stanno solo spire intere, quindi arrotonda per difetto."],[P.h/10/P.d,"Prima trasforma i cm in mm: 1 cm = 10 mm."],[S.per+1,"È una spira di troppo. La pila sarebbe più alta del nucleo."]]),
+  hint:`${cm(P.h)} sono ${g(P.h)} mm. Ora dividi ${g(P.h)} per ${g(P.d)}.`,
+  why:`${g(P.h)} mm ÷ ${g(P.d)} mm = ${g(+(P.h/P.d).toFixed(2))}, quindi ci stanno ${S.per} spire.`,book:["per"],wind:S.per},
+ {u:0,q:S.left?"Quanti strati sono completamente pieni?":"Quanti strati servono?",pic:"layers",need:["n","per"],
+  say:"Il primo strato è pieno, quindi il filo comincia un nuovo strato sopra il primo. Si continua così fino ad avere tutte le spire.",
+  how:["Dividi le spire da avvolgere per le spire di uno strato.",S.left?"Tieni solo la parte intera. Il resto è la prossima domanda.":"Controlla il risultato: strati × spire per strato deve dare tutte le spire."],
+  formula:"Strati = spire da avvolgere ÷ spire per strato"+(S.left?", arrotondato per difetto":""),
+  more:"Ogni strato poggia su quello sotto, quindi la bobina diventa sempre più larga. Questo sarà importante quando misureremo il filo.",
+  f:one("full",S.left?"Strati completi":"Strati","strati",S.full,0,[[P.n/S.per,"Tieni solo la parte intera. Lo strato incompleto lo contiamo dopo."],[S.full+1,"È uno strato di troppo."],[S.full-1,"Manca uno strato. Hai contato anche il primo?"],[P.n*S.per,`Hai moltiplicato. Devi capire quanti gruppi da ${S.per} ci sono in ${f(P.n)}.`]]),
+  hint:`Quante volte il ${S.per} sta nel ${f(P.n)}?`,
+  why:`${f(P.n)} ÷ ${S.per} = ${g(+(P.n/S.per).toFixed(2))}, quindi ${S.full} strati sono pieni.`,book:["full"],wind:Math.min(P.n,S.per*3)},
+ ...(S.left?[{u:0,q:"Quante spire ci sono nell'ultimo strato?",pic:"layers",need:["n","per","full"],
+  say:`Gli strati completi non bastano per arrivare a ${f(P.n)} spire. Quelle che mancano formano un ultimo strato.`,
+  how:["Moltiplica gli strati completi per le spire di uno strato. Queste spire sono già fatte.","Sottrai questo numero dalle spire da avvolgere."],
+  formula:"Spire rimaste = spire da avvolgere − (strati completi × spire per strato)",
+  f:one("left","Spire nell'ultimo strato","spire",S.left,0,[[P.n/S.per-S.full,"Questa è la parte decimale di uno strato. Serve un numero di spire."],[fullT,"Queste spire sono già fatte. Quante ne mancano?"]]),
+  hint:`${S.full} × ${S.per} = ${f(fullT)} spire già fatte. Sottraile da ${f(P.n)}.`,
+  why:`${f(P.n)} − ${f(fullT)} = ${S.left} spire.`,book:["left"],wind:Math.min(P.n,S.per*3)}]:[]),
+ {u:1,q:"Quanto è lunga una spira nel primo strato?",pic:"first",need:["ab","d"],
+  say:"Guarda il nucleo dall'alto. Una spira è un giro completo. Misuriamo lungo il centro del filo, non lungo il ferro.",
+  how: round ? ["Trasforma la sezione del nucleo in mm e somma i quattro lati.","Il filo curva attorno agli angoli. Le quattro curve insieme formano un cerchio intero.","Il raggio di questo cerchio è metà del diametro del filo. Calcola 2 × π × raggio.","Somma il cerchio ai quattro lati."]
+             : ["Trasforma la sezione del nucleo in mm.","Aggiungi un diametro del filo a ogni lato: mezzo diametro per ogni estremità.","Somma i quattro lati. Considera gli angoli retti."],
+  formula: round ? "Prima spira = 2 × (lato 1 + lato 2) + 2 × π × (d ÷ 2)" : "Prima spira = 2 × [(lato 1 + d) + (lato 2 + d)]",
+  more:"Perché il centro? Quando pieghi un filo, l'esterno si allunga e l'interno si accorcia. La linea al centro mantiene la sua lunghezza, quindi è quella giusta da misurare.",
+  f:one("first","Lunghezza della prima spira","mm",S.first,.005,[[S.base,"Questo è il contorno del ferro. Il centro del filo è più esterno di mezzo diametro."],[S.base+S.grow,"Questo è il bordo esterno del filo. Misura lungo il centro."],[S.first/10,"Sembra un valore in cm. Scrivi la risposta in mm."]]),
+  hint: round ? `La somma dei lati è ${g(S.base)} mm. Il raggio del cerchio è ${g(P.d/2)} mm.` : `I lati diventano ${g(P.a+P.d)} mm e ${g(P.b+P.d)} mm. Ognuno conta due volte.`,
+  why: round ? `${g(S.base)} + 2 × π × ${g(P.d/2)} = ${f(S.first,2)} mm.` : `2 × (${g(P.a+P.d)} + ${g(P.b+P.d)}) = ${g(S.first)} mm.`,book:["first"]},
+ {u:1,q:"Di quanto si allunga una spira a ogni nuovo strato?",pic:"grow",need:["d"],
+  say:"Ogni strato sta sopra quello precedente, quindi il giro diventa ogni volta più grande. Aumenta sempre della stessa quantità.",
+  how: round ? ["Un nuovo strato sposta il filo verso l'esterno di un diametro.","Le parti dritte restano uguali. Cresce solo il cerchio formato dagli angoli.","Il suo raggio aumenta di un diametro. Calcola di quanto si allunga il cerchio."]
+             : ["Un nuovo strato aggiunge un diametro a tutte e due le estremità di un lato. Quindi ogni lato cresce di 2 diametri.","Una spira ha 4 lati. Moltiplica per 4."],
+  formula: round ? "Aumento per strato = 2 × π × d" : "Aumento per strato = 4 lati × 2 × d",
+  more:"L'aumento non dipende dalla grandezza del nucleo, ma solo dallo spessore del filo. Per questo è uguale per tutti gli strati, dal primo all'ultimo.",
+  f:one("grow","Aumento per ogni strato","mm",S.grow,.01,[[4*P.d,"Ogni lato cresce a tutte e due le estremità, quindi di 2 diametri, non di 1."],[2*P.d,"Questo è un solo lato. Una spira ha 4 lati."],[P.d,"Di questa distanza il filo si sposta verso l'esterno. Calcola l'effetto su tutto il giro."],[round?8*P.d:2*Math.PI*P.d,round?"Questo vale per angoli retti. Qui sono arrotondati.":"Questo vale per angoli arrotondati. Qui sono retti."]]),
+  hint: round ? `Calcola 2 × π × ${g(P.d)}.` : `2 diametri sono ${g(2*P.d)} mm. Ora fallo per 4 lati.`,
+  why: round ? `2 × π × ${g(P.d)} = ${f(S.grow,2)} mm in più a ogni strato.` : `4 × 2 × ${g(P.d)} = ${g(S.grow)} mm in più a ogni strato.`,book:["grow"]},
+ {u:1,q:`Quanto è lunga una spira nello strato ${S.full}?`,pic:"avg",need:["first","grow","full"],
+  say:`Lo strato ${S.full} è ${S.left?"l'ultimo strato completo":"quello più esterno"}, quindi le sue spire sono le più lunghe. Scopriamo quanto.`,
+  how:[`Conta i passi dallo strato 1 allo strato ${S.full}. Sono uno in meno del numero di strati.`,"Moltiplica i passi per l'aumento per strato.","Aggiungi la lunghezza della prima spira."],
+  formula:`Spira nello strato ${S.full} = prima spira + (${S.full} − 1) × aumento per strato`,
+  more:"Perché − 1? Pensa a una scala: per andare dal 1° al 3° gradino fai 2 passi, non 3. Allo stesso modo, lo strato 1 non ha ancora nessun aumento.",
+  f:one("last",`Lunghezza di una spira nello strato ${S.full}`,"mm",lastF,.003,[[S.lay(S.full+1),"È un passo di troppo. Lo strato 1 non ha ancora nessun aumento."],[(S.full-1)*S.grow,"Questo è solo l'aumento. Aggiungi la lunghezza della prima spira."]]),
+  hint:`Ci sono ${S.full-1} passi da ${f(S.grow,dp)} mm. Aggiungili a ${f(S.first,dp)} mm.`,
+  why:`${f(S.first,dp)} + ${S.full-1} × ${f(S.grow,dp)} = ${f(lastF,dp)} mm.`,book:["last"]},
+ {u:1,q:"Qual è la lunghezza media di una spira?",pic:"avg",need:["first","last"],
+  say:`Sommare ${S.full} strati uno per uno sarebbe lunghissimo. Ecco una scorciatoia: le spire crescono a passi uguali, quindi la media sta esattamente a metà.`,
+  how:[`Somma la spira dello strato 1 e quella dello strato ${S.full}.`,"Dividi per 2."],
+  formula:"Media = (spira più corta + spira più lunga) ÷ 2",
+  more:"Perché funziona? Fai delle coppie: il primo strato con l'ultimo, il secondo con il penultimo e così via. Ogni coppia ha la stessa somma, quindi anche la stessa media.",
+  f:one("avg",S.left?"Spira media negli strati completi":"Lunghezza media di una spira","mm",avg,.005,[[S.first+lastF,"Ci sei quasi. Ora dividi per 2."],[(lastF-S.first)/2,"Somma le due lunghezze, non sottrarle."]]),
+  hint:`Somma ${f(S.first,dp)} e ${f(lastF,dp)}, poi prendi la metà.`,
+  why:`(${f(S.first,dp)} + ${f(lastF,dp)}) ÷ 2 = ${f(avg,dp)} mm.`,book:["avg"]},
+ ...(S.left?[{u:1,q:"Quanto filo serve per gli strati completi?",pic:"layers",need:["avg","full","per"],
+  say:"Ora conosciamo la spira media. Possiamo fare finta che tutte le spire degli strati completi abbiano quella lunghezza.",
+  how:["Moltiplica gli strati completi per le spire per strato. Ottieni il numero di spire.","Moltiplica le spire per la lunghezza media. Il risultato è in mm.","Dividi per 1.000 per ottenere i metri."],
+  formula:"Filo negli strati completi = strati completi × spire per strato × spira media",
+  f:one("fl","Filo negli strati completi","m",fullL,.004,[[fullL*1000,"Questo valore è in mm. Dividi per 1.000 per ottenere i metri."],[P.n*avg/1000,`Usa solo le spire degli strati completi, non tutte le ${f(P.n)}.`],[S.full*avg/1000,"Così conti una sola spira per strato. Moltiplica anche per le spire per strato."]]),
+  hint:`Negli strati completi ci sono ${f(fullT)} spire. Moltiplica per ${f(avg,dp)} mm, poi dividi per 1.000.`,
+  why:`${f(fullT)} × ${f(avg,dp)} mm = ${f(fullL*1000)} mm, cioè ${f(fullL,1)} m.`,book:["fl"]}]:[]),
+ {u:1,order:true,q:"Quanto filo ordini?",pic:"layers",need:S.left?["fl","left","last","grow"]:["n","avg"],
+  say:"È il momento di ordinare il filo! Se è troppo corto, la macchina si ferma prima di finire il rotore. Se è troppo lungo, sprechiamo rame.",
+  how: S.left ? [`Trova la lunghezza di una spira nell'ultimo strato. È un passo più lunga che nello strato ${S.full}.`,"Moltiplicala per le spire dell'ultimo strato. Trasforma il risultato in metri.","Aggiungi il filo degli strati completi."]
+              : ["Immagina che ogni spira abbia la lunghezza media. Le spire corte all'interno e quelle lunghe all'esterno si compensano.","Moltiplica il numero di spire per la lunghezza media. Il risultato è in mm.","Dividi per 1.000 per ottenere i metri."],
+  formula: S.left ? "Lunghezza totale = filo negli strati completi + filo nell'ultimo strato" : "Lunghezza totale = numero di spire × spira media",
+  more:"Prima di calcolare, fai una stima: è più lungo un campo da calcio (circa 100 m) o il tuo filo?",
+  f:one("L","Filo da ordinare","m",S.L,.005),
+  hint: S.left ? `Una spira nell'ultimo strato è lunga ${f(S.lay(S.full+1),dp)} mm. In totale sono ${S.left} spire, cioè ${f(S.left*S.lay(S.full+1)/1000,1)} m.` : `Calcola ${f(P.n)} × ${f(avg,dp)} mm, poi dividi per 1.000.`,
+  why:`Al rotore servono ${f(S.L,1)} m. Se avessi ignorato gli strati e usato solo il contorno del nucleo, avresti ordinato appena ${f(S.naive)} m.`,book:["L"],wind:P.n},
+ {u:2,id:"predR",q:"Prevedi: che cosa fa resistere di più un filo?",pic:"wire",book:[],
+  say:"La resistenza ci dice quanto è difficile per la corrente passare. Prima di usare una formula, scopriamo da che cosa dipende.",
+  how:["Pensa a un corridoio pieno di persone. Se è più lungo, è più difficile attraversarlo. Se è più largo, è più facile.","Ora prendi un filo lungo il doppio e con il diametro doppio.","Quanto diventa più grande la sua sezione rotonda? Disegnala: larga il doppio e alta il doppio."],
+  more:"La <b>corrente</b> è un flusso di elettroni che si muovono nel rame. La <b>resistenza</b> si misura in ohm (Ω): più è alta, meno corrente passa.",
+  ask:"Che cosa succede alla resistenza?",
+  c:[["Resta uguale. Il doppio della lunghezza e il doppio dello spessore si annullano.","Guarda di nuovo la sezione. Se è larga il doppio e alta il doppio, la sua area è davvero solo il doppio?"],
+     ["Raddoppia, perché il filo è lungo il doppio.","Questa è metà della storia. Il filo è anche più spesso, e questo aiuta la corrente."],
+     ["Si dimezza. Lo spessore aiuta più di quanto la lunghezza ostacoli.",0]],
+  hint:"Disegna un quadratino, poi un quadrato largo il doppio e alto il doppio. Quanti quadratini ci stanno dentro?",
+  why:"Con il doppio del diametro, l'area diventa 4 volte più grande. La lunghezza rende il passaggio 2 volte più difficile, l'area lo rende 4 volte più facile: in totale la resistenza si dimezza."},
+ {u:2,q:"Qual è l'area della sezione del filo?",pic:"area",need:["d"],
+  say:"Un filo spesso è come una strada larga: la corrente passa più facilmente. Quindi ci serve l'area della sezione rotonda del filo.",
+  how:["Dividi il diametro a metà per ottenere il raggio.","Moltiplica il raggio per sé stesso.","Moltiplica per π (3,1416)."],
+  formula:"A = π × r²",
+  more:"La <b>sezione</b> è la superficie che vedi se tagli il filo di netto, come una fetta di salame. Il piccolo ² significa \"moltiplicato per sé stesso\", non \"per 2\".",
+  f:one("area","Area della sezione","mm²",S.area,.01,[[S.area*4,"Hai usato il diametro al posto del raggio. Prima dividilo a metà."],[Math.PI*P.d,"Questa è la circonferenza. L'area è π × r²."],[P.d*P.d,"Questo è un quadrato. Il filo è rotondo."]]),
+  hint:`Il raggio è ${g(P.d/2)} mm. Calcola π × ${g(P.d/2)} × ${g(P.d/2)}.`,
+  why:`π × ${g(P.d/2)}² = ${f(S.area,3)} mm².`,book:["A"]},
+ {u:2,id:"fR",q:"Quale formula descrive la resistenza?",pic:"wire",book:[],
+  say:"Solo una di queste formule è giusta. Sai già abbastanza per trovarla senza cercarla in un libro.",
+  how:["Un filo più lungo resiste di più. Se L aumenta, R aumenta?","Un filo più spesso resiste di meno. Se A aumenta, R diminuisce?"],
+  key:"R è la resistenza, L la lunghezza, A l'area della sezione e ρ (si legge \"ro\") dice quanto resiste il materiale.",
+  more:"Come leggere una formula: se una grandezza <b>moltiplica</b>, quando cresce fa crescere il risultato. Se <b>divide</b>, quando cresce lo fa diminuire.",
+  ask:"Quale formula supera tutte e due le prove?",
+  c:[["R = ρ × L × A","La prova 2 fallisce. Qui un filo più spesso resisterebbe di più."],
+     ["R = ρ × L ÷ A",0],
+     ["R = ρ × A ÷ L","Falliscono tutte e due le prove. Qui un filo lunghissimo e sottile non avrebbe quasi resistenza."]],
+  hint:"Se R aumenta quando aumenta L, allora L deve moltiplicare, non dividere.",
+  why:"R = ρ × L ÷ A. La lunghezza moltiplica, perché rende il passaggio più difficile. L'area divide, perché lo rende più facile."},
+ {u:2,q:"Qual è la resistenza a 20 °C?",pic:"wire",need:["rho","L","A"],
+  say:"Ora usiamo la formula che hai scelto. La resistività ρ ci dice quanto resiste il rame in sé, qualunque sia la forma del filo.",
+  how:["Prima di calcolare, prova a indovinare: è più o meno di 1 Ω? Il filo è lunghissimo e molto sottile.","Trasforma l'area da mm² a m². Moltiplicala per 10⁻⁶.","Moltiplica la resistività ρ per la lunghezza L.","Dividi per l'area in m²."],
+  formula:"R = ρ × L ÷ A",
+  more:"Perché 10⁻⁶? In 1 m ci sono 1.000 mm, quindi in 1 m² ci sono 1.000 × 1.000 = 1 milione di mm². Sulla calcolatrice, 10⁻⁶ si scrive con il tasto EXP o ×10ˣ, seguito da −6.",
+  f:one("R20","Resistenza a 20 °C","Ω",S.R20,.015,[[S.R20/4,"L'area sembra quattro volte troppo grande. Usa il raggio, non il diametro."],[S.R20/1e6,"Prima trasforma l'area in m²: 1 mm² = 10⁻⁶ m²."],[S.R20/1000,"C'è un errore di 1.000 volte. Per passare da mm² a m² usa 10⁻⁶."]]),
+  hint:`Calcola 1,68 × 10⁻⁸ × ${f(S.L,1)}, poi dividi per ${f(S.area,3)} × 10⁻⁶.`,
+  why:`1,68 × 10⁻⁸ × ${f(S.L,1)} ÷ (${f(S.area,3)} × 10⁻⁶) = ${f(S.R20,2)} Ω.`,book:["R20"]},
+ {u:3,id:"predT",q:"Prevedi: quanto resiste di più il rame caldo?",pic:"temp",need:["R20"],temp:TEMPS[1],book:[],
+  say:`Il nostro motore lavora dentro una macchina molto calda. Il filo passa da 20 °C a ${TEMPS[1]} °C. Nel rame caldo gli atomi vibrano di più e ostacolano la corrente.`,
+  how:[`${TEMPS[1]} è ${g(TEMPS[1]/20)} volte 20. Significa che il filo è ${g(TEMPS[1]/20)} volte più caldo?`,"0 °C è solo il punto in cui l'acqua gela. Anche a 0 °C gli atomi vibrano molto.","Quindi la resistenza deve seguire il numero sul termometro?"],
+  more:"Il punto in cui gli atomi quasi non vibrano più è molto più in basso: −273 °C, lo <b>zero assoluto</b>.",
+  ask:"Che cosa succede alla resistenza?",
+  c:[[`Diventa ${g(TEMPS[1]/20)} volte più grande, proprio come la temperatura.`,"Con questa logica, a 0 °C la resistenza sarebbe zero. Il rame smette di resistere quando l'acqua gela?"],
+     ["Aumenta, ma non arriva nemmeno al doppio.",0],
+     ["Diminuisce, perché il calore dà più energia alla corrente.","Con il caldo gli atomi vibrano di più. Passare diventa più facile o più difficile?"]],
+  hint:"Pensa a 0 °C. Se la resistenza seguisse il numero sul termometro, quanto varrebbe?",
+  why:"La resistenza cresce con la variazione di temperatura, non con il numero in sé. Per ogni grado in più, il rame resiste circa lo 0,4% in più. È questo il significato del coefficiente α = 0,00393."},
+ {u:3,id:"fT",q:"Quale formula descrive l'effetto della temperatura?",pic:"temp",need:["R20","al"],book:[],
+  say:"R₂₀ è la resistenza a 20 °C e T è la nuova temperatura. Metti alla prova ogni formula prima di fidarti.",
+  how:["Metti T = 20. Devi ritrovare R₂₀, perché non è cambiato niente.","Metti una T più alta. La resistenza deve aumentare."],
+  more:"T − 20 misura di quanto è cambiata la temperatura rispetto ai 20 °C. Usiamo 20 °C come punto di partenza perché la resistività del rame nelle tabelle è data a questa temperatura.",
+  ask:"Quale formula supera tutte e due le prove?",
+  c:[["R = R₂₀ × α × (T − 20)","La prova 1 fallisce. A 20 °C darebbe zero, ma il filo ha ancora la sua resistenza normale."],
+     ["R = R₂₀ × [1 + α × T]","La prova 1 fallisce. A 20 °C darebbe più di R₂₀, anche se non è cambiato niente."],
+     ["R = R₂₀ × [1 − α × (T − 20)]","La prova 2 fallisce. Qui il rame caldo resisterebbe di meno."],
+     ["R = R₂₀ × [1 + α × (T − 20)]",0]],
+  hint:"Con T = 20, la parte (T − 20) vale zero. Che cosa deve restare per ottenere R₂₀?",
+  why:"L'1 conserva la resistenza che avevi già, mentre α × (T − 20) aggiunge la parte dovuta al calore. A 20 °C non si aggiunge niente."},
+ ...TEMPS.slice(1).map((t,i)=>({u:3,q:`Qual è la resistenza a ${t} °C?`,pic:"temp",need:["R20","al"],temp:t,
+  say: i ? "La macchina attorno al motore si scalda ancora, e anche il filo. Prima di calcolare, prova a indovinare: di quanto aumenterà la resistenza questa volta?" : "Hai previsto che la resistenza aumenta ma non raddoppia. Vediamo se i numeri ti danno ragione.",
+  how:["Sottrai 20 dalla nuova temperatura. Ecco di quanto si è scaldato il filo.","Moltiplica per il coefficiente α.","Aggiungi 1.","Moltiplica per la resistenza a 20 °C."],
+  formula:"R = R₂₀ × [1 + α × (T − 20)]",
+  more: i ? "Dopo il calcolo, confronta: rispetto a prima il filo si è scaldato di altri "+(t-TEMPS[1])+" °C. L'aumento della resistenza è in proporzione?" : "L'ordine è importante: prima le parentesi tonde, poi la moltiplicazione per α, poi + 1. Solo alla fine moltiplichi per R₂₀.",
+  f:one("R"+t,`Resistenza a ${t} °C`,"Ω",S.R(t),.01,[[S.R20,"Questo è il valore a 20 °C. Ora deve essere più alto."],[S.R(40-t),`Controlla il segno. Il filo si è scaldato, quindi ${t} − 20 è positivo.`],[S.R(t+20),`Usa la differenza rispetto a 20 °C, non ${t}.`]]),
+  hint:`${t} − 20 = ${t-20}. La parte tra parentesi quadre vale ${f(1+ALPHA*(t-20),4)}.`,
+  why:`${f(S.R20,2)} × ${f(1+ALPHA*(t-20),4)} = ${f(S.R(t),2)} Ω. È il ${f((S.R(t)/S.R20-1)*100)}% in più rispetto a 20 °C.`,book:["R"+t]})),
+ {u:3,id:"trustT",q:"Questa formula funziona sempre?",pic:"line",need:["al"],book:[],
+  say:"Portiamo la formula al limite. Qualcuno raffredda il filo fino a −250 °C e inserisce questo valore nella formula.",
+  how:["T − 20 fa −270.",`α × (−270) fa circa ${f(ALPHA*-270,2)}.`.replace("-","−"),"Aggiungi 1. Che segno ha il risultato?","Un filo può avere una resistenza così?"],
+  formula:"R = R₂₀ × [1 + α × (T − 20)]",
+  more:"Nel grafico, la linea tratteggiata è la formula e quella blu è il rame vero. Dove vanno d'accordo? E dove si separano?",
+  ask:"La formula dà una resistenza negativa. Che cosa significa?",
+  c:[["Il rame molto freddo spinge avanti la corrente da solo.","Allora un filo freddo ci darebbe energia gratis. In natura non succede."],
+     ["La formula vale solo in un certo intervallo, e −250 °C ne è fuori.",0],
+     ["C'è per forza un errore nei calcoli.","I calcoli sono giusti. Allora che cos'altro può essere sbagliato?"]],
+  hint:"La formula dice che la resistenza cambia della stessa quantità per ogni grado. È vero all'infinito?",
+  why:"La formula è una linea retta. Descrive bene il rame attorno alla temperatura ambiente e fino a qualche centinaio di gradi, quindi anche alle nostre temperature. Molto lontano da lì, la curva vera si piega e la retta sbaglia."},
+ {u:4,q:"Quanta corrente passa?",pic:"circuit",need:["v",...TEMPS.map(t=>"R"+t)],
+  say:`Colleghiamo ${g(P.v)} V! La tensione spinge la corrente e la resistenza la frena.`,
+  how:["Prima di calcolare, prova a indovinare: se il filo si scalda, la corrente aumenta o diminuisce?","Prendi la resistenza a 20 °C dal tuo quaderno.","Dividi la tensione per questa resistenza.",`Fai lo stesso per ${TEMPS[1]} °C e ${TEMPS[2]} °C.`],
+  formula:"I = V ÷ R",
+  more:"È la <b>legge di Ohm</b>. Pensa a un tubo dell'acqua: la tensione (V, in volt) è la pressione, la corrente (I, in ampere) è l'acqua che passa e la resistenza (R, in ohm) è quanto il tubo è stretto.",
+  f:TEMPS.map(t=>({k:"I"+t,l:`Corrente a ${t} °C`,u:"A",v:S.I(t),tol:.015,d:[[S.R(t)/P.v,"Dividi al contrario: tensione ÷ resistenza."],[S.I(t)*1000,"Sembra un valore in mA. Scrivi la risposta in A."],[S.R(t)*P.v,"Dividi la tensione per la resistenza, non moltiplicare."]]})),
+  hint:`Per 20 °C: ${g(P.v)} ÷ ${f(S.R20,2)}.`,
+  why:`${TEMPS.map(t=>`${f(S.I(t),3)} A a ${t} °C`).join("; ")}. In un motore più caldo passa meno corrente.`,book:TEMPS.map(t=>"I"+t)},
+ {u:5,id:"predB",q:"Prevedi: che cosa rende più forte il campo?",pic:"coils",view:S.per,book:[],
+  say:"La corrente trasforma il filo in una calamita. Guardiamo solo il primo strato, prima che gli altri si sovrappongano. Ancora niente formule: prima si ragiona!",
+  how:["Immagina una bobina lunghissima. Tu sei al centro.","Ogni spira aggiunge un po' di campo nel punto in cui ti trovi. Le spire lontane non aggiungono quasi niente.","Ora allunga la bobina del doppio, con il doppio delle spire. La corrente resta uguale."],
+  more:"Il <b>campo magnetico</b> (B) dice quanto è forte la calamita in un punto. Pensa a una lunga fila di persone che parlano: senti soprattutto quelle vicine a te. Se la fila si allunga, dove sei tu il rumore cambia?",
+  ask:"Che cosa succede al campo al centro?",
+  c:[["Raddoppia, perché le spire sono il doppio.","Le nuove spire sono alle estremità, lontano da te. Quanto aggiungono al centro?"],
+     ["Resta quasi uguale.",0],
+     ["Si dimezza, perché il campo si distribuisce su una lunghezza doppia.","Le spire vicine a te non si sono mosse e la loro corrente è la stessa. Perché il loro campo dovrebbe diminuire?"]],
+  hint:"Conta le spire vicine a te, prima e dopo. Il numero è cambiato?",
+  why:"Vicino al centro le spire sono fitte come prima. In una bobina lunga conta quante spire ci sono in ogni metro, non quante sono in totale."},
+ {u:5,q:"Quanto sono fitte le spire?",pic:"per",need:["per1","h"],view:S.per,
+  say:"Hai appena scoperto che contano le spire per metro. Troviamo questo numero per il nostro primo strato.",
+  how:["Trasforma l'altezza del nucleo in metri.","Chiediti: se questo strato continuasse per un metro intero, quante spire avrebbe?"],
+  formula:"n = spire ÷ altezza in metri",
+  more:"Attenzione alle due lettere: <b>N</b> maiuscola è il numero totale di spire, <b>n</b> minuscola è il numero di spire in un metro. La bobina è alta solo pochi centimetri, ma n ci dice quanto è fitta.",
+  f:one("np","Spire per metro","al metro",nPer,.01,[[S.per/(P.h/10),"Queste sono le spire per centimetro. Un metro è 100 volte più lungo."],[S.per/P.h,"Queste sono le spire per millimetro. Un metro è 1.000 volte più lungo."],[S.per*P.h/1000,`Hai moltiplicato. Un metro è più lungo della nostra bobina, quindi il risultato deve essere maggiore di ${S.per}.`]]),
+  hint:`${cm(P.h)} sono ${g(P.h/1000)} m. Quante volte stanno in 1 m?`,
+  why:`${S.per} ÷ ${g(P.h/1000)} = ${f(nPer)} spire per metro. Con un nucleo più alto il numero sarebbe quasi uguale, perché solo lo spessore del filo decide quanto possono essere fitte le spire.`,book:["np"]},
+ {u:5,id:"fB",q:"Quale formula ha senso?",view:S.per,book:[],
+  say:"Quattro formule, ma solo una è giusta per una bobina lunga. Non devi ricordarla a memoria: mettile alla prova con quello che sai già.",
+  how:["Senza corrente non c'è campo. Che cosa dà la formula se I vale 0?","Spire più fitte devono dare un campo più forte. Succede?","Una bobina lunga il doppio con il doppio delle spire deve dare lo stesso campo, come hai scoperto al passaggio 1. Succede?"],
+  key:"B è il campo, I la corrente, N il numero totale di spire, n le spire per metro e μ₀ (si legge \"mu zero\") una costante della natura.",
+  more:`<b>Esempio per la prova 3.</b> Bobina A: ${S.per} spire in ${cm(P.h)}. Bobina B: ${2*S.per} spire in ${cm(2*P.h)}. N è raddoppiato, ma n è rimasto ${f(nPer)}. Quale delle due lettere deve stare nella formula?`,
+  ask:"Quale formula supera tutte e tre le prove?",
+  c:[["B = μ₀ × N × I","La prova 3 fallisce. Con il doppio delle spire il campo raddoppierebbe, ma hai scoperto che resta uguale."],
+     ["B = μ₀ × I ÷ n","La prova 2 fallisce. Qui le spire più fitte renderebbero il campo più debole."],
+     ["B = μ₀ × n × I",0],
+     ["B = μ₀ × n ÷ I","La prova 1 fallisce. Con pochissima corrente, questo campo sarebbe gigantesco."]],
+  hint:"Comincia dalla prova 1: elimina una formula. Poi usa la prova 2 su quelle rimaste. Alla fine confronta N e n con la prova 3.",
+  why:"B = μ₀ × n × I supera tutte e tre le prove. L'hai scelta ragionando, e puoi controllare così qualsiasi formula. Ricorda però: la prova 3 vale solo per una bobina lunga."},
+ {u:5,q:"Che risultato dà la formula della bobina lunga?",pic:"coils",need:["mu","np","I20"],view:S.per,
+  say:"Il primo strato fa parte dell'intero filo. Il percorso è uno solo, quindi in ogni spira passa la stessa corrente. Usa la corrente a 20 °C.",
+  how:["Prima di calcolare, prova a indovinare: il campo è più forte o più debole di una calamita da frigorifero (circa 5 mT)?","Moltiplica i tre numeri. Il risultato è in tesla (T).","Moltiplica per 1.000 per ottenere i millitesla (mT)."],
+  formula:"B = μ₀ × n × I",
+  parts:[["n","Se le spire sono più fitte, i loro campi si sommano di più"],["I","Più corrente, più campo"],["μ₀","Trasforma il risultato in tesla"]],
+  more:"Il <b>tesla</b> è l'unità di misura del campo magnetico. È molto grande, quindi per campi piccoli si usa il millitesla: 1 T = 1.000 mT.",
+  f:one("BL","Campo con la formula della bobina lunga","mT",Blong,.015,[[Blong/1000,"Questo valore è in tesla. Moltiplica per 1.000 per ottenere i mT."],[MU0*S.per*I20*1000,"Hai usato il numero di spire. Nella formula servono le spire per metro."],[Blong/Math.PI,"Sembra che manchi il π di μ₀."]]),
+  hint:`Calcola 4 × π × 10⁻⁷ × ${f(nPer)} × ${f(I20,3)}, poi moltiplica per 1.000.`,
+  why:`4π × 10⁻⁷ × ${f(nPer)} × ${f(I20,3)} × 1.000 = ${f(Blong,3)} mT. Per confronto, il campo della Terra è circa 0,05 mT. Ma aspetta: la nostra bobina è davvero lunga?`,book:["BL"]},
+ {u:5,id:"trust",q:"Possiamo fidarci di questo risultato?",pic:"coils",need:["h","ab","BL"],view:S.per,book:[],
+  say:"Una formula dà sempre un numero, anche quando non è adatta alla situazione. Controlliamo che cosa dà per scontato questa.",
+  how:["La formula è fatta per una bobina molto più lunga che larga.","Confronta l'altezza della nostra bobina con la sua larghezza.","Guarda il disegno. Che cosa fanno le linee di campo vicino alle estremità di una bobina?"],
+  more:"Le <b>linee di campo</b> mostrano la direzione del campo. Dove sono vicine tra loro il campo è forte, dove si allargano è debole.",
+  ask:"Che cosa è vero per il nostro primo strato?",
+  c:[["La formula va bene. La nostra bobina è lunga rispetto alla sua larghezza.",isLong?0:`Confronta i numeri: la bobina è alta ${cm(P.h)}, ma larga ${g(P.a/10)} × ${g(P.b/10)} cm.`],
+     ["Il campo vero è più forte, perché le spire sono vicine tra loro.","La formula tiene già conto di quanto sono fitte le spire: è la n."],
+     ["Il campo vero è più debole, perché la bobina è corta e il campo si allarga alle estremità.",isLong?`Confronta i numeri: è alta ${cm(P.h)} e larga solo ${g(P.a/10)} × ${g(P.b/10)} cm. Le estremità sono lontane dal centro.`:0]],
+  hint:"In una bobina lunga ci sono molte spire sopra e sotto il centro. La nostra bobina le ha?",
+  why:isLong?"La nostra bobina è molto più lunga che larga, quindi le estremità hanno poco effetto sul centro.":"La nostra bobina è più larga che alta. Le spire che la formula si aspetta sopra e sotto non ci sono, quindi il campo vero è più debole."},
+ {u:5,q:"Quanto è forte davvero il campo?",pic:"diag",need:["mu","per1","I20","h","D"],view:S.per,
+  say:`Ecco una formula migliore: usa la diagonale della bobina al posto dell'altezza. Vale per bobine rotonde, quindi ne usiamo una con la stessa area della nostra: è larga ${f(Dmm/10,2)} cm.`,
+  how:["Altezza, larghezza e diagonale formano un triangolo rettangolo. Trova la diagonale con il teorema di Pitagora.","Trasforma la diagonale in metri.","Inseriscila nella formula e trasforma il risultato in mT.","Confronta con la formula della bobina lunga. È cambiato nella direzione che ti aspettavi?"],
+  formula:"B = μ₀ × N × I ÷ diagonale",
+  parts:[["Bobina lunga","La diagonale è quasi uguale all'altezza h. Allora N ÷ diagonale diventa N ÷ h, cioè n: ritrovi la formula di prima"],["Bobina larga","La diagonale è più lunga, quindi il campo è più debole"]],
+  f:[{k:"dg",l:"Diagonale della bobina",u:"cm",v:diag/10,tol:.01,d:[[(P.h+Dmm)/10,"Percorrere i due lati è più lungo della diagonale. Usa il teorema di Pitagora."],[(P.h*P.h+Dmm*Dmm)/100,"Questa è la diagonale al quadrato. Calcola la radice quadrata."],[diag,"Sembra un valore in mm. Scrivi la risposta in cm."]]},
+     {k:"BS",l:"Campo del primo strato",u:"mT",v:Bshort,tol:.02,d:[[Blong,"È di nuovo il risultato della bobina lunga. Dividi per la diagonale, non per l'altezza."],[Bshort/1000,"Questo valore è in tesla. Moltiplica per 1.000 per ottenere i mT."],[Bshort/100,"Prima trasforma la diagonale in metri."],[Bshort/S.per,`Questo è il campo di una sola spira. Lo strato ne ha ${S.per}.`]]}],
+  hint:`Diagonale = √(${g(P.h/10)}² + ${f(Dmm/10,2)}²). Poi calcola 4π × 10⁻⁷ × ${S.per} × ${f(I20,3)} ÷ ${f(diag/1000,4)} e moltiplica per 1.000.`,
+  why:`La diagonale è ${f(diag/10,2)} cm, quindi B = ${f(Bshort,3)} mT. È il ${f(Bshort/Blong*100)}% del risultato della bobina lunga. ${isLong?"Qui la formula semplice era una buona scelta.":"Usando la prima formula alla cieca avresti sbagliato di molto."}`,book:["dg","BS"]},
+ {u:5,id:"all",q:`Che campo danno tutte le ${f(P.n)} spire?`,pic:"layers",need:["n","per1"],view:P.n,book:[],
+  say:`Il rotore finito ha ${times} volte le spire del primo strato. La corrente è la stessa in tutte.`,
+  how:["Ricorda che cosa succedeva alla lunghezza di una spira quando gli strati si sovrapponevano.","In quale strato le spire sono più lontane dal centro?","Una spira più lontana aggiunge più o meno campo al centro?"],
+  more:"I campi di tutti gli strati si sommano, perché la corrente gira sempre nello stesso verso. Se uno strato fosse avvolto al contrario, il suo campo andrebbe sottratto.",
+  ask:`Anche il campo è ${times} volte più forte?`,
+  c:[["Sì, esattamente. Il campo cresce con il numero di spire.","Sarebbe vero se tutte le spire avessero la stessa grandezza. È così?"],
+     ["No, è di meno. Le spire esterne sono più grandi, quindi aggiungono meno campo al centro.",0],
+     ["No, è di più. Le spire esterne sono più lunghe, quindi aggiungono più campo.","Una spira più lunga ha più filo, ma tutto questo filo è più lontano dal centro."]],
+  hint:"Nella formula con la diagonale, che cosa succede alla diagonale quando la bobina diventa più larga?",
+  why:`Ogni strato aggiunge campo, ma un po' meno di quello sotto. Un calcolo dettagliato dà circa ${f(Ball/B1)} volte il campo del primo strato.`},
+ {u:5,id:"iron",q:"E il ferro, che cosa fa?",pic:"air",view:P.n,book:[],
+  say:"Finora abbiamo contato solo il filo, come se all'interno ci fosse aria. Ma lo abbiamo avvolto attorno al ferro! In una tabella leggi che il ferro può rendere un campo 5.000 volte più forte.",
+  how:["Quel numero vale per il ferro a forma di anello chiuso, dove il campo non esce mai dal ferro.","Segui le linee di campo nel disegno. Dove vanno quando escono dal nucleo?","Per il campo, attraversare l'aria è molto più difficile che attraversare il ferro."],
+  more:"Perché il ferro aiuta? Contiene tantissime calamite minuscole. Il campo della bobina le allinea, e i loro campi si aggiungono al suo.",
+  ask:"Possiamo moltiplicare il nostro campo per 5.000?",
+  c:[["Sì. Il nucleo è di ferro, quindi vale il numero della tabella.","Controlla per che cosa vale quel numero: un anello di ferro chiuso. Il nostro nucleo è un anello?"],
+     ["No. Il ferro non ha effetto, perché la corrente passa nel rame.","La corrente è nel rame, ma il suo campo attraversa il ferro e lo magnetizza."],
+     ["No. Il ferro aiuta, ma il campo deve tornare indietro attraverso l'aria, e questo lo limita.",0]],
+  hint:"Pensa a un viaggio in auto. Se quasi tutta la strada è sterrata e lenta, quanto aiuta un primo tratto di autostrada?",
+  why:"Il ferro rafforza il campo, ma con un blocco corto e aperto come il nostro solo di poche volte, non di 5.000. Per questo nei motori veri c'è ferro anche attorno al rotore. Prima di usare un numero o una formula, chiediti per che cosa è stata fatta."}
+];
+STEPS.forEach(s=>{s.f=s.f||[]; s.need=s.need||[]; s.id=s.id||s.f[0].k;});
+
+/* ---------- Game ---------- */
+const $ = id => document.getElementById(id);
+const wide = matchMedia("(min-width:861px) and (min-aspect-ratio:5/4)");
+let at = -1, xp = 0, streak = 0, firsts = 0, tries = 0, hinted = false, solved = false, busy = false, shown = 0, temp = 20, gen = 0, auto = false, timer = 0;
+let rec = {}, sid = Math.random().toString(36).slice(2,8); // mistakes per step, and a random ID that says nothing about the student
+const MAX = STEPS.length*10;
+// Progress stays in this browser only. Each set of exercise values has its own save
+const KEY = "wind-the-rotor:"+JSON.stringify([P,TEMPS,STEPS.length]);
+function save(){ if (MODE!=="student" || at<0) return;
+  try { localStorage.setItem(KEY,JSON.stringify({at:solved?at+1:at,xp,streak,firsts,rec,sid})); } catch {} }
+function saved(){ if (MODE!=="student") return null;
+  try { const s=JSON.parse(localStorage.getItem(KEY)); return s && Number.isInteger(s.at) && s.at>=0 && s.at<=STEPS.length && s.rec && (s.at>0 || Object.values(s.rec).some(r=>r.t||r.h)) ? s : null; } catch { return null; } }
+function restart(){ try { localStorage.removeItem(KEY); } catch {} xp=streak=firsts=0; rec={}; sid=Math.random().toString(36).slice(2,8); go(-1); }
+const windAt = i => STEPS.slice(0,i).reduce((a,s)=>s.wind||a,0);
+const doneSteps = () => Math.max(0,at)+(solved?1:0);
+
+function noteRows(all,max=8){
+  const tr = (r,c="") => `<tr class="${c}"><td>${r[0]}</td><td>${r[1]}</td></tr>`;
+  const found = STEPS.slice(0,doneSteps()).reverse().flatMap(s=>s.book.slice().reverse()).map(k=>tr(V[k],"found"));
+  const given = ["ab","h","d","n","v","rho","al"].map(k=>tr(V[k]));
+  return all ? [found,given] : [...found,...given].slice(0,max).join("");
+}
+function chrome(){
+  const done = Math.min(STEPS.length,doneSteps());
+  $("bar").firstElementChild.style.width = done/STEPS.length*100+"%";
+  $("bar").setAttribute("aria-valuemax",STEPS.length); $("bar").setAttribute("aria-valuenow",done);
+  $("streak").textContent = streak+" di fila"; $("score").textContent = xp+" XP";
+  if (DEMO) demoBar();
+  save();
+  // Show as many of the newest notes as fit. "See all" opens the full list
+  for (let n=wide.matches?7:8; n>0; n--){ $("book").innerHTML = noteRows(false,n); if (!wide.matches || $("stage").scrollHeight<=$("stage").clientHeight+1) break; }
+}
+$("all").onclick = () => {
+  const [found,given] = noteRows(true);
+  $("notes").innerHTML = `<div><div class="overh"><h2>Il tuo quaderno</h2><button id="nx">Chiudi</button></div><div class="cols"><div><h3>Che cosa hai trovato</h3>${found.length?`<table>${found.join("")}</table>`:"<p>Ancora niente. Le tue risposte appariranno qui.</p>"}</div><div><h3>Dati di partenza</h3><table>${given.join("")}</table></div></div></div>`;
+  $("notes").hidden = false; $("nx").focus(); $("nx").onclick = () => {$("notes").hidden=true; $("all").focus();};
+};
+addEventListener("keydown",e=>{ if(e.key==="Escape") $("notes").hidden=true; });
+function foot(kind,html,btn){
+  $("foot").className = kind||"plain"; $("msg").innerHTML = html||""; if (btn) $("go").textContent = btn;
+}
+// Shrink a column a little if its text doesn't fit the 16:9 page
+function fit(){
+  for (const c of document.querySelectorAll(".cell")){
+    const x = c.firstElementChild; x.style.zoom = 1; if (!wide.matches) continue;
+    for (let k=1; k>.6 && x.getBoundingClientRect().height > c.getBoundingClientRect().height-6; k-=.03) x.style.zoom = k;
+  }
+}
+const cells = (a,b) => `<div class="cell"><div>${a}</div></div><div class="cell"><div>${b}</div></div>`;
+function go(i){
+  document.querySelectorAll(".bit").forEach(b=>b.remove());
+  gen++; clearTimeout(timer); cancelAnimationFrame(raf);
+  at = i; tries = 0; hinted = solved = busy = false; $("go").disabled = false;
+  $("hint").hidden = i<0 || i>=STEPS.length; $("hint").disabled = false; $("reveal").disabled = false; $("reveal").hidden = true;
+  $("main").classList.toggle("solo", i<0);
+  if (i>=0) shown = STEPS[i]?.view ?? windAt(i);
+  temp = STEPS[i]?.temp ?? 20;
+  if (i<0) intro(); else if (i>=STEPS.length) finish(); else step();
+  draw(); chrome(); fit(); scrollTo(0,0);
+}
+function intro(){
+  $("panel").innerHTML = cells(`<div class="talk">${buddy()}<div class="bubble">Ciao, sono Rocco il rocchetto! Stiamo costruendo il rotore di un motore elettrico e mi serve il tuo aiuto con il filo.</div></div>
+  <h1 style="margin-top:1.8rem">Avvolgi il rotore</h1>
+  <p>Il <b>rotore</b> è la parte del motore che gira. È un nucleo di ferro con un filo di rame avvolto attorno. Quando nel filo passa corrente, il rotore diventa una calamita. Altre calamite, ferme attorno a lui, lo attraggono e lo respingono, e così il motore gira.</p>
+  <p><b>La tua missione:</b> avvolgi ${f(P.n)} spire di filo da ${g(P.d)} mm attorno a un nucleo di ${g(P.a/10)} × ${g(P.b/10)} × ${g(P.h/10)} cm. Scopri quanto è lungo il filo, quanto resiste alla corrente quando è caldo e quanto è forte il suo campo magnetico.</p>
+  <p><b>Come funziona:</b> ti servono una calcolatrice e un foglio. Leggi ogni passaggio, ragiona, poi rispondi. I risultati restano nel tuo quaderno. Puoi chiudere la pagina e continuare più tardi sullo stesso computer, con lo stesso browser. Sbagliare va bene: gli errori mostrano a te e all'insegnante che cosa rivedere.</p>`,
+  `<ol class="path">${UNITS.map((u,i)=>`<li><i>${i+1}</i><div><b>${u[0]}</b><span>${u[1]}</span></div></li>`).join("")}</ol>`);
+  const s = saved();
+  if (s){
+    $("panel").querySelector(".bubble").innerHTML = s.at<STEPS.length ? `Che bello rivederti! Eri al passaggio ${s.at+1} di ${STEPS.length} e hai ${s.xp} XP. Continuiamo?` : `Che bello rivederti! Hai completato tutti i ${STEPS.length} passaggi. Puoi ancora copiare il tuo codice risultato.`;
+    foot("",`<button class="alt" id="again">Ricomincia da capo</button> <span style="margin-left:.6rem">Non è la tua partita? Ricomincia da capo.</span>`,s.at<STEPS.length?"Continua la partita":"Vedi il risultato");
+    $("again").onclick = () => { if (confirm("Vuoi cancellare i progressi salvati e ricominciare dal passaggio 1?")) restart(); };
+  } else foot("","","Inizia");
+}
+function step(){
+  const s = STEPS[at], inUnit = STEPS.filter(x=>x.u===s.u);
+  rec[s.id] = rec[s.id] || {t:0,h:0,g:0,m:[]};
+  if (MODE==="student"){ tries = rec[s.id].t; hinted = !!rec[s.id].h; $("reveal").hidden = tries<2; } // continue a step that was already tried
+  const field = x => `<div><label for="${x.k}">${x.l}</label><div class="in"><input type="text" inputmode="decimal" id="${x.k}" placeholder="${s.f.length>2?"Risposta":"La tua risposta"}"><span>${x.u}</span></div></div>`;
+  $("panel").innerHTML = cells(`<p class="unit">${UNITS[s.u][0]}: passaggio ${inUnit.indexOf(s)+1} di ${inUnit.length}</p><h2>${s.q}</h2>
+  <div class="talk"><span id="bud">${buddy()}</span><div class="bubble">${s.say}</div></div>
+  <h3>${s.c?"Ragiona":"Che cosa fare"}</h3><ol class="how">${s.how.map(x=>`<li>${x}</li>`).join("")}</ol>
+  ${s.formula?`<div class="formula">${s.formula}</div>`:""}${s.parts?`<ul class="parts">${s.parts.map(p=>`<li><b>${p[0]}</b><span>${p[1]}</span></li>`).join("")}</ul>`:""}${s.key?`<div class="formula">${s.key}</div>`:""}${s.more?`<div class="more"><b>Da sapere:</b> ${s.more}</div>`:""}`,
+  `${s.pic?PIC[s.pic]:""}
+  ${s.need.length?`<h3>${s.c?"Numeri utili":"Numeri che ti servono"}</h3><div class="chips">${s.need.map(k=>`<span>${V[k][0]}: <b>${V[k][1]}</b></span>`).join("")}</div>`:""}
+  <form id="form" autocomplete="off">${s.c?`<h3 id="ask">${s.ask}</h3><div class="opts" role="radiogroup" aria-labelledby="ask">${s.c.map((o,i)=>`<label><input type="radio" name="opt" value="${i}"><span>${o[0]}</span></label>`).join("")}</div>`
+    : s.f.length>2?`<div class="three">${s.f.map(field).join("")}</div>`:s.f.map(field).join("")}<button hidden></button></form>`);
+  $("form").onsubmit = e => {e.preventDefault(); press();};
+  foot("","",s.order?"Ordina e avvolgi":"Controlla");
+}
+$("hint").onclick = () => {if(busy||solved)return; hinted=true; rec[STEPS[at].id].h=1; save(); $("hint").disabled=true; foot("hint",`<p class="h">Suggerimento</p><p>${STEPS[at].hint}</p>`);};
+$("reveal").onclick = () => {if(busy||solved)return; rec[STEPS[at].id].g=1; fill(); STEPS[at].order?windAll(0,true):pass(true);};
+const opts = () => [...document.querySelectorAll('#form [name=opt]')];
+const fill = () => STEPS[at].c ? void(opts()[STEPS[at].c.findIndex(o=>!o[1])].checked=true) : STEPS[at].f.forEach(x=>{$(x.k).value = answer(x);});
+const answer = x => (x.k==="L" ? x.v.toFixed(1) : String(x.v>=10 ? +x.v.toFixed(2) : +x.v.toPrecision(4))).replace(".",",");
+function press(){
+  if (busy) return;
+  if (at>=STEPS.length) return restart();
+  if (at<0){ const s=saved(); if (s) ({xp,streak,firsts,rec,sid}=s); return go(s?s.at:0); }
+  if (solved) return go(at+1);
+  check();
+}
+$("go").onclick = press;
+const mood = m => { if($("bud")) $("bud").innerHTML = buddy(m); };
+function miss(html,head="Non ancora",codes=[]){
+  tries++; streak = 0; const r = rec[STEPS[at].id]; r.t++; r.m.push(...codes);
+  mood("sad"); foot("bad",`<p class="h">${head}</p>${html}`,STEPS[at].order?"Ordina di nuovo":"Ricontrolla");
+  if (tries>=2) $("reveal").hidden = false; chrome();
+}
+function check(){
+  const s = STEPS[at], notes = [], codes = []; let ok = true;
+  if (s.c){
+    const el = opts().find(o=>o.checked); opts().forEach(o=>o.parentNode.className="");
+    if (!el) return foot("","<p>Prima scegli una risposta.</p>");
+    const why = s.c[el.value][1]; if (!why) return pass();
+    el.parentNode.className = "no"; return miss(`<p>${why}</p>`,"Non ancora",["c"+el.value]);
+  }
+  const vals = s.f.map(x=>readings($(x.k).value));
+  const blank = s.f.findIndex((x,i)=>!vals[i].length);
+  if (blank>=0){ foot("",`<p>Prima scrivi un numero${s.f.length>1?" in ogni casella":""}.</p>`); $(s.f[blank].k).focus(); return; }
+  if (s.order) return order(vals[0]);
+  s.f.forEach((x,i)=>{
+    const good = vals[i].some(v=>near(v,x.v,x.tol)), el=$(x.k);
+    el.className=""; void el.offsetWidth; el.className = good?"ok":"no";
+    if (!good){ ok=false;
+      const hit = x.d.findIndex(([w])=>!near(w,x.v,x.tol) && vals[i].some(v=>near(v,w,.006)));
+      codes.push(i+(hit<0?"x":""+hit));
+      notes.push([x.l,hit>=0?x.d[hit][1]:"Ripassa le istruzioni una per una e controlla le unità di misura."]); }
+  });
+  ok ? pass() : miss(s.f.length===1 || notes.length>1 && notes.every(n=>n[1]===notes[0][1]) ? `<p>${notes[0][1]}</p>` : notes.map(n=>`<p>${n[0]}: ${n[1]}</p>`).join(""),"Non ancora",codes);
+}
+function lock(b){ busy=b; for (const x of document.querySelectorAll("#form button,#form input,#go,#hint,#reveal,#demo .act")) x.disabled=b; if(!b&&hinted)$("hint").disabled=true; }
+const ORDER = { // what a wrong cable order tells us
+  om:"Sembra un valore in mm. Ordina in metri.", ol:"È molto più filo di quello che serve al rotore.",
+  on:"Hai dato a ogni spira la lunghezza della prima, ma le spire si allungano man mano che gli strati si sovrappongono.",
+  of:"Hai contato gli strati completi. Ora aggiungi le spire dell'ultimo strato.", os:"Non basta. Controlla il numero di spire e la lunghezza media."
+};
+function order(vs){
+  const m = vs.sort((x,y)=>Math.abs(x-S.L)-Math.abs(y-S.L))[0], r = m/S.L, me = gen;
+  if (r>1.1){ const c = near(m,S.L*1000,.02)?"om":"ol"; return miss(`<p>${ORDER[c]}</p>`,"Troppo filo",[c]); }
+  if (r>=.995) return windAll(Math.max(0,m-S.L));
+  const t = turnsFor(Math.max(0,m)), back = shown; watch();
+  lock(true); foot("","<p>Avvolgimento in corso…</p>");
+  animate(0,t,2600,()=>{
+    if (me!==gen) return;
+    const c = near(m,S.naive,.01)||near(m,P.n*S.first/1000,.01) ? "on" : S.left && near(m,fullL,.004) ? "of" : "os";
+    miss(`<p>La macchina si è fermata alla spira ${f(t)} di ${f(P.n)}. ${ORDER[c]}</p>`,"Il filo è finito!",[c]);
+    timer = setTimeout(()=>{ if(me===gen) animate(t,back,700,()=>me===gen&&lock(false)); },1300);
+  });
+}
+// On small screens the rotor is above the question, so scroll up to watch it
+function watch(){ if (!wide.matches) document.querySelector(".view").scrollIntoView({behavior:"smooth"}); }
+function windAll(waste,shownAnswer){
+  const me = gen; lock(true); watch(); foot("","<p>Avvolgimento in corso…</p>");
+  animate(0,P.n,4500,()=>{ if (me!==gen) return;
+    pass(shownAnswer, waste/S.L>.02 ? 3 : 0, waste>.05?` Ti avanzano ${f(waste,1)} m.`:""); });
+}
+function pass(given=false,penalty=0,extra=""){
+  const s = STEPS[at], gain = given?0:Math.max(3,10-2*tries-(hinted?2:0)-penalty);
+  lock(true); busy=false; solved=true; $("go").disabled=false; $("hint").hidden=$("reveal").hidden=true;
+  if (given) streak=0; else if (!tries) {streak++; firsts++;}
+  xp += gain; s.f.forEach(x=>$(x.k).className="ok"); if (s.c) opts().forEach(o=>o.parentNode.className=o.checked?"ok":""); mood("happy");
+  foot("good",`<p class="h">${given?"Ecco come funziona":`${["Ottimo lavoro!","Molto bene!","Esatto!","Ben fatto!"][at%4]} +${gain} XP`}</p><p>${s.why}${extra}</p>`,"Continua");
+  if (s.wind && !s.order) animate(shown,s.wind,900);
+  chrome(); $("go").focus({preventScroll:true});
+  if (auto) timer = setTimeout(()=>{go(at+1); autoStep();},3400);
+}
+
+/* ---------- Result code: holds only the tries, hints and types of mistakes per step ---------- */
+const sum = s => { let h=7; for (const c of s) h=(h*31+c.charCodeAt(0))%46656; return h.toString(36).padStart(3,"0"); };
+const pack = (id,r) => { const b = btoa(JSON.stringify([id,...Object.entries(r).map(([k,x])=>x.t||x.h||x.g?[k,x.t,x.h,x.g,x.m.slice(0,12).join(",")].join("|"):k)])).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,""); return `ROTOR.${b}.${sum(b)}`; };
+function unpack(text){ // finds every code in any text, such as a chat log or a spreadsheet column
+  const by = {}; let bad = 0;
+  for (const m of text.matchAll(/ROTOR\.([\w-]+)(?:\.([0-9a-z]{3}))?/g)){
+    try {
+      if (sum(m[1])!==m[2]) throw 0;
+      const [id,...rows] = JSON.parse(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")));
+      const r = {}; rows.forEach(x=>{const [k,t,h,g,c]=x.split("|"); r[k]={t:+t||0,h:+h||0,g:+g||0,m:c?c.split(","):[]};});
+      by[id] = r; // a later code from the same student replaces the earlier one
+    } catch { bad++; }
+  }
+  return {list:Object.values(by),bad};
+}
+function finish(){
+  const code = pack(sid,rec);
+  $("panel").innerHTML = cells(`<div class="talk">${buddy("happy")}<div class="bubble">Ce l'abbiamo fatta! Il motore gira, grazie a te.</div></div><h1 style="margin-top:1.2rem">Rotore completato!</h1>
+  <div class="tiles two"><div><b>${xp} di ${MAX}</b>XP</div><div><b>${firsts} di ${STEPS.length}</b>giuste al primo colpo</div><div><b>${f(S.L,1)} m</b>di filo</div><div><b>${f(Bshort,2)} mT</b>dal primo strato</div></div>`,
+  `<div class="send"><h3 style="margin-top:0">Invia il risultato all'insegnante</h3><p>Questo codice mostra quali passaggi sono stati difficili, così l'insegnante sa che cosa spiegare di nuovo. Non contiene il tuo nome.</p>
+  <textarea id="code" rows="3" readonly aria-label="Il tuo codice risultato">${code}</textarea><div class="row"><button id="copy">Copia il codice</button><span id="copied" role="status"></span></div></div>
+  <h3>Prova: cambia la temperatura</h3>
+  <label for="ts" style="margin-top:0">Temperatura: <span id="tv"></span></label><input type="range" id="ts" min="0" max="220" value="20">
+  <div class="tiles"><div><b id="tr"></b>resistenza</div><div><b id="ti"></b>corrente</div><div><b id="tp"></b>calore</div></div>`);
+  $("code").onclick = e => e.target.select();
+  $("copy").onclick = async () => { let ok = true;
+    try { await navigator.clipboard.writeText(code); } catch { $("code").select(); ok = document.execCommand("copy"); }
+    $("copied").textContent = ok ? "Copiato. Ora incollalo dove ti ha detto l'insegnante." : "Seleziona il codice e premi Ctrl+C."; };
+  const up = () => {temp=+$("ts").value; $("tv").textContent=temp+" °C"; $("tr").textContent=f(S.R(temp),2)+" Ω"; $("ti").textContent=f(S.I(temp),3)+" A"; $("tp").textContent=f(P.v*S.I(temp),3)+" W"; draw();};
+  $("ts").oninput = up; up(); foot("","","Gioca ancora"); auto=false;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) for (const i of range(60)){
+    const b=document.createElement("div"); b.className="bit"; b.style.cssText=`left:${Math.random()*98}vw;background:${["#c8692c","#ffc93c","#3a9412","#1479b8"][i%4]};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()}s`;
+    b.onanimationend=()=>b.remove(); document.body.append(b);
+  }
+}
+
+/* ---------- Presenter controls (demo version only) ---------- */
+function demoBar(){
+  const on = at>=0 && at<STEPS.length, d = !on||solved||busy ? "disabled" : "";
+  $("demo").hidden = false; 
+  $("demo").innerHTML = `<div class="foot"><b>Demo</b><button class="act" id="dSolve" ${d}>Risolvi questo passaggio</button><button class="alt act" id="dWrong" ${d}>Mostra un errore</button><button class="alt" id="dAuto">${auto?"Ferma":"Riproduzione automatica"}</button><label>Vai a <select id="dGo"><option value="-1">Inizio</option>${STEPS.map((s,i)=>`<option value="${i}">${i+1}. ${s.q}</option>`).join("")}<option value="${STEPS.length}">Fine</option></select></label></div>`;
+  $("dGo").value = at;
+  $("dSolve").onclick = () => type(answer);
+  $("dWrong").onclick = () => type(x => {
+    if (x.k==="L") return S.naive.toFixed(0);
+    const w = x.d.find(([v])=>!near(v,x.v,Math.max(x.tol,.001))); return String(+(w?w[0]:x.v*2+1).toPrecision(4)).replace(".",","); });
+  $("dAuto").onclick = () => { auto=!auto; clearTimeout(timer); if(auto){ if(at<0||at>=STEPS.length||solved) go(at>=STEPS.length?0:at+1); if(!busy) autoStep(); } demoBar(); };
+  $("dGo").onchange = e => { auto=false; go(+e.target.value); };
+}
+function autoStep(){ if (auto && at>=0 && at<STEPS.length) timer = setTimeout(()=>type(answer),2600); }
+function type(fn){
+  const me = gen;
+  if (STEPS[at].c){ // multiple choice: pick the right option, or the first wrong one for "Show a mistake"
+    const i = STEPS[at].c.findIndex(o=>fn===answer?!o[1]:o[1]), el = opts()[i];
+    lock(true); el.scrollIntoView({block:"center",behavior:"smooth"});
+    setTimeout(()=>{ if(me!==gen) return; el.checked=true; setTimeout(()=>{ if(me!==gen) return; lock(false); check(); },800); },500);
+    return;
+  }
+  const jobs = STEPS[at].f.map(x=>[$(x.k),fn(x)]); lock(true);
+  jobs.forEach(j=>{j[0].value="";j[0].className="";}); jobs[0][0].scrollIntoView({block:"center",behavior:"smooth"});
+  let j=0,c=0; (function tick(){
+    if (me!==gen) return;
+    if (j===jobs.length){ lock(false); return check(); }
+    jobs[j][0].value = jobs[j][1].slice(0,++c); if (c>=jobs[j][1].length){j++;c=0;}
+    setTimeout(tick,90);
+  })();
+}
+
+/* ---------- Drawing ---------- */
+let raf=0;
+function animate(from,to,ms,done){
+  cancelAnimationFrame(raf);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) ms=1;
+  const t0=performance.now();
+  (function step(now){
+    const u=Math.min(1,Math.max(0,(now-t0)/ms)), e=u<.5?2*u*u:1-2*(1-u)*(1-u);
+    shown=Math.round(from+(to-from)*e); draw();
+    if(u<1) raf=requestAnimationFrame(step); else if(done) done();
+  })(t0);
+}
+function ctxOf(c){
+  const r=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
+  if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r);}
+  const x=c.getContext("2d"); x.setTransform(r,0,0,r,0,0); x.clearRect(0,0,w,h); return [x,w,h];
+}
+// Winding color shifts from cool to hot with temperature
+function cu(light){ const k=Math.max(0,temp-20)/178; return `hsl(${24-k*16} ${62+k*25}% ${light}%)`; }
+function draw(){
+  const L=Math.floor(shown/S.per), part=shown-L*S.per, lay=L+(part?1:0);
+  $("hTurns").textContent=`${f(shown)} di ${f(P.n)}`; $("hLayer").textContent=lay;
+  const grown=lay*P.d*2; $("hSize").textContent=`${f((P.a+grown)/10,1)} × ${f((P.b+grown)/10,1)} cm`;
+  if (innerWidth<100 || $("iso").clientWidth<150) return; // no room yet: the ResizeObserver redraws once there is
+  iso(L,part); cut(L,part);
+}
+function iso(L,part){
+  const [c,W,H]=ctxOf($("iso")), C=Math.cos(Math.PI/6);
+  const smooth=shown/S.per*P.d, A=P.a+2*smooth+2*P.d, B=P.b+2*smooth+2*P.d;
+  const s=Math.min((W-110)/((A+B)*C),(H-80)/((A+B)/2+P.h));
+  const cx=W/2, cy=H/2+P.h*s/2;
+  const pt=(x,y,z)=>[cx+(x-y)*C*s, cy+(x+y)/2*s-z*s];
+  const poly=(ps,fill,stroke)=>{c.beginPath();ps.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke();}};
+  const rect=(o,z)=>{const a=P.a/2+o,b=P.b/2+o;return [pt(-a,-b,z),pt(a,-b,z),pt(a,b,z),pt(-a,b,z)];};
+  const sides=(o,z0,z1,c1,c2)=>{const lo=rect(o,z0),hi=rect(o,z1);poly([lo[3],lo[2],hi[2],hi[3]],c1,c1);poly([lo[2],lo[1],hi[1],hi[2]],c2,c2);};
+  const strands=(o,n0,n1)=>{c.strokeStyle="rgba(60,25,5,.45)";c.lineWidth=Math.min(1.2,P.d*s*.3);for(let i=n0;i<=n1;i++){const r=rect(o,i*P.d);c.beginPath();c.moveTo(...r[3]);c.lineTo(...r[2]);c.lineTo(...r[1]);c.stroke();}};
+  const top=(o,z,col)=>poly(rect(o,z),col,"rgba(60,25,5,.5)");
+  const oF=L*P.d, zF=S.per*P.d;
+  if(part){const o=oF+P.d; sides(o,0,part*P.d,cu(50),cu(38)); strands(o,0,part); top(o,part*P.d,cu(62));}
+  const z0=part*P.d;
+  if(L){
+    sides(oF,z0,zF,cu(50),cu(38)); strands(oF,part,S.per); top(oF,zF,cu(62));
+    const every=Math.max(1,Math.ceil(2.5/(P.d*s))); c.strokeStyle="rgba(60,25,5,.4)"; c.lineWidth=.8;
+    for(let k=L-1;k>0;k-=every){const r=rect(k*P.d,zF);c.beginPath();r.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.stroke();}
+    sides(0,zF,P.h,"#77828c","#5d6871");
+  } else sides(0,z0,P.h,"#77828c","#5d6871");
+  poly(rect(0,P.h),"#aab4bc","#4b555d");
+  // Dimension labels while the core is bare
+  c.fillStyle="#1d2329"; c.font="600 15px system-ui,'Segoe UI',sans-serif"; c.textAlign="center";
+  if(!shown){
+    const lo=rect(0,0), hi=rect(0,P.h), mid=(p,r)=>[(p[0]+r[0])/2,(p[1]+r[1])/2];
+    let m=mid(lo[3],lo[2]); c.textAlign="right"; c.fillText(`${g(P.a/10)} cm`,m[0]-8,m[1]+20);
+    m=mid(lo[2],lo[1]); c.textAlign="left"; c.fillText(`${g(P.b/10)} cm`,m[0]+8,m[1]+20);
+    m=mid(lo[1],hi[1]); c.fillText(`${g(P.h/10)} cm`,m[0]+8,m[1]+5);
+  }
+  // Scale bar
+  const steps=[5,10,20,50,100,200,500,1000], bar=steps.find(x=>x*s>50)||1000;
+  c.fillRect(14,H-14,bar*s,3); c.font="13px system-ui,'Segoe UI',sans-serif"; c.textAlign="left"; c.fillText(`${g(bar/10)} cm`,14,H-20);
+}
+function cut(L,part){
+  const [c,W,H]=ctxOf($("cut")), smooth=Math.max(shown/S.per,3)*P.d;
+  const s=Math.min((W-20)/(P.a+2*smooth+2*P.d),(H-16)/P.h), y0=H/2+P.h*s/2, x0=W/2, r=P.d*s/2;
+  c.fillStyle="#8a959e"; c.fillRect(x0-P.a*s/2,y0-P.h*s,P.a*s,P.h*s);
+  if(P.a*s>40){c.fillStyle="#fff";c.font="600 14px system-ui,'Segoe UI',sans-serif";c.textAlign="center";c.fillText("Ferro",x0,H/2+5);}
+  for(let k=0;k<L+(part?1:0);k++){
+    const m=k<L?S.per:part; c.fillStyle=cu(k%2?40:54); c.beginPath();
+    for(let i=0;i<m;i++) for(const sg of [-1,1]){const x=x0+sg*(P.a/2+(k+.5)*P.d)*s,y=y0-(i+.5)*P.d*s;c.moveTo(x+r,y);c.arc(x,y,r*.94,0,7);}
+    c.fill();
+  }
+}
+if (MODE!=="report") new ResizeObserver(draw).observe($("iso"));
+/* ---------- Teacher view: add #teacher to the address ---------- */
+function teacher(){
+  const on=location.hash==="#teacher", box=$("teacher"); box.hidden=!on; if(!on) return;
+  const F=[["a","Lato 1 del nucleo (mm)"],["b","Lato 2 del nucleo (mm)"],["h","Altezza del nucleo (mm)"],["d","Diametro del filo (mm)"],["n","Spire"],["v","Tensione (V)"]], O=2*S.layers*P.d;
+  const rows=[["Spire per strato",S.per],["Strati completi + spire rimaste",`${S.full} + ${S.left}`],["Prima spira",`${f(S.first,2)} mm`],["Aumento per strato",`${f(S.grow,2)} mm`],["Spira media negli strati completi",`${f(avg,2)} mm`],["Lunghezza del filo",`${f(S.L,2)} m`],["Lunghezza se si ignorano gli strati",`${f(S.naive,1)} m`],["Area della sezione del filo",`${f(S.area,3)} mm²`],...TEMPS.map(t=>[`Resistenza e corrente a ${t} °C`,`${f(S.R(t),2)} Ω, ${f(S.I(t),3)} A`]),["Spire per metro",f(nPer)],["Campo del primo strato a 20 °C, formula bobina lunga",`${f(Blong,3)} mT`],["Larghezza D e diagonale della bobina",`${f(Dmm/10,2)} cm, ${f(diag/10,2)} cm`],["Campo del primo strato a 20 °C, formula con diagonale",`${f(Bshort,3)} mT`],["Stesso campo, valore esatto per bobina rettangolare",`${f(B1,3)} mT`],["Tutte le spire, valore esatto, senza ferro",`${f(Ball,2)} mT`],["Misure esterne finali",`${f((P.a+O)/10,1)} × ${f((P.b+O)/10,1)} cm`]];
+  box.innerHTML=`<div><div class="overh"><h2>Vista insegnante</h2><button id="tx">Chiudi</button></div>
+  <div class="cols"><div><p>Gli studenti la vedono solo se aggiungono #teacher all'indirizzo. Non è protetta da password.</p>
+  <form id="tf"><div class="pair">${F.map(([k,l])=>`<div><label for="t_${k}">${l}</label><input type="number" step="any" min="0" required id="t_${k}" value="${P[k]}"></div>`).join("")}</div>
+  <div class="pair"><div><label for="t_corner">Angoli</label><select id="t_corner"><option value="square">Retti</option><option value="round"${round?" selected":""}>Arrotondati</option></select></div></div>
+  <p style="margin-top:.8rem">Se le spire sono un multiplo delle spire per strato (ora ${S.per}), tutti gli strati sono pieni.</p>
+  <div class="row"><button>Applica i valori</button></div><div id="tm" class="err" role="alert"></div></form>
+  <label for="link">Link per gli studenti con questi valori</label><input type="text" id="link" readonly style="width:100%;font-size:1rem"></div>
+  <div><h3 style="margin-top:0">Soluzione</h3><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></div></div></div>`;
+  const base=location.href.split(/[?#]/)[0], query=o=>"?"+new URLSearchParams(o);
+  $("tx").onclick=()=>{location.hash=""; box.hidden=true;};
+  $("link").value=base+query(P); $("link").onclick=e=>e.target.select();
+  $("tf").onsubmit=e=>{e.preventDefault(); const o={}; F.forEach(([k])=>o[k]=+$("t_"+k).value); o.corner=$("t_corner").value;
+    const per=Math.floor(o.h/o.d+1e-9);
+    const bad=F.some(([k])=>!(o[k]>0))?"Tutti i valori devono essere maggiori di 0.":o.d>o.h?"Il filo è più spesso dell'altezza del nucleo, quindi non ci sta nessuna spira.":!Number.isInteger(o.n)||o.n>20000?"Le spire devono essere un numero intero, al massimo 20.000.":o.n<2*per?`Usa almeno ${2*per} spire, così ci sono due strati completi.`:"";
+    if(bad){$("tm").textContent=bad;return;}
+    location.href=base+query(o)+"#teacher";};
+}
+
+/* ---------- Class report (separate file) ---------- */
+function mistake(s,c){
+  if (s.order) return ORDER[c];
+  if (c[0]==="c") return `risposta scelta: “${s.c[c[1]]?.[0]}”`;
+  const x = s.f[c[0]]; return x && c[1]!=="x" ? x.d[c[1]]?.[1] : null;
+}
+function example(){ // made-up class of 24 for trying out the report
+  let q=11; const rnd=()=>(q=(q*16807)%2147483647)/2147483647, hard={grow:.6,predR:.55,fT:.45,BS:.62,last:.4,R20:.42,trust:.35,area:.33};
+  return range(24).map(i=>{ const r={}; STEPS.forEach(s=>{ const p=hard[s.id]??.14, x={t:0,h:+(rnd()<p/3),g:0,m:[]};
+    while(x.t<4 && rnd()<p*(x.t?.55:1)){ x.t++; const o=s.order?["on","os"]:s.c?s.c.map((c,j)=>c[1]?"c"+j:0).filter(Boolean):s.f[0].d.map((_,j)=>"0"+j).concat("0x"); x.m.push(o[Math.floor(rnd()*rnd()*o.length)]); }
+    x.g=+(x.t>2&&rnd()<.5); r[s.id]=x; }); return pack("ex"+i,r); }).join("\n");
+}
+function report(){
+  document.querySelector("header").remove(); $("main").remove(); $("foot").remove();
+  document.body.insertAdjacentHTML("beforeend",`<div id="report"><div><h2>Report della classe</h2><p>Incolla i codici risultato degli studenti. Puoi incollare un'intera chat o la colonna di un foglio di calcolo: i codici vengono trovati automaticamente.</p>
+  <textarea id="codes" rows="12" aria-label="Codici risultato" placeholder="ROTOR…"></textarea><div class="row"><button id="ex" class="alt">Mostra una classe di esempio</button><button id="clr" class="alt">Cancella</button></div><p id="count" role="status" style="margin-top:1rem"></p></div><div id="mid"></div><div id="side"></div></div>`);
+  let sample=false;
+  const run=()=>{
+    const {list,bad}=unpack($("codes").value), n=list.length;
+    $("count").innerHTML = `${n?`<b>${n} student${n>1?"i":"e"}</b> in questo report.`:""}${bad?` ${bad} codic${bad>1?"i sono incompleti. Chiedili":"e è incompleto. Chiedilo"} di nuovo.`:""}`;
+    if(!n){ $("mid").innerHTML=`<h2>Quali passaggi sono stati difficili?</h2><p>I risultati appariranno qui quando incolli il primo codice.</p>`; $("side").innerHTML=""; return; }
+    const st=STEPS.map((s,i)=>{ const r=list.map(x=>x[s.id]).filter(Boolean), k=r.filter(x=>x.t||x.g).length, c={};
+      r.forEach(x=>new Set(x.m).forEach(m=>c[m]=(c[m]||0)+1));
+      const top=Object.entries(c).filter(([m])=>mistake(s,m)).sort((a,b)=>b[1]-a[1])[0];
+      return {s,i,n:r.length,k,share:r.length?k/r.length:0,wrong:r.reduce((a,x)=>a+x.t,0),help:r.filter(x=>x.h||x.g).length,top}; });
+    const rank=st.filter(x=>x.k).sort((a,b)=>b.share-a.share||b.wrong-a.wrong).slice(0,3), W=Math.max(...st.map(x=>x.share),.01);
+    $("mid").innerHTML=`${sample?`<div class="flag">Dati di esempio. Questi studenti non sono reali.</div>`:""}<h2>Quali passaggi sono stati difficili?</h2><div class="rows"><div class="rh"><span>Passaggio</span><span>Studenti con errori al primo tentativo</span><span>Errori totali</span><span>Con aiuto</span></div>
+      ${st.map((x,j)=>`<div class="rr${rank.includes(x)?" top":""}${j&&st[j-1].s.u!==x.s.u?" new":""}"><span title="${x.s.q}">${x.i+1}. ${x.s.q}</span><span class="track">${x.n?`<i style="width:${x.share*130/16}rem"></i>${f(x.share*100)}%`:"Nessun dato"}</span><span>${x.wrong}</span><span>${x.help}</span></div>`).join("")}</div>`;
+    $("side").innerHTML=`<h2>Da spiegare di nuovo</h2>${rank.length?rank.map(x=>`<div class="card"><b>Passaggio ${x.i+1}. ${x.s.q}</b><p>Hanno sbagliato al primo tentativo: ${x.k} su ${x.n}.</p>${x.top?`<p><b>Errore più comune</b> (${x.top[1]} student${x.top[1]>1?"i":"e"}): ${mistake(x.s,x.top[0])}</p>`:""}<p><b>Idea chiave:</b> ${x.s.formula&&!x.s.c?x.s.formula+". Qui: ":""}${x.s.why}</p></div>`).join(""):"<p>Nessuno ha sbagliato. Non c'è niente da ripetere.</p>"}`;
+    if(wide.matches) for(const b of [$("mid"),$("side")]){ b.style.zoom=1; for(let k=1;k>.6&&b.scrollHeight>b.clientHeight+2;k-=.03) b.style.zoom=k; }
+  };
+  $("codes").oninput=()=>{sample=false;run();};
+  $("ex").onclick=()=>{$("codes").value=example(); sample=true; run();};
+  $("clr").onclick=()=>{$("codes").value=""; sample=false; run();};
+  addEventListener("resize",run); run();
+}
+if (MODE==="report") report();
+else { addEventListener("hashchange",teacher); addEventListener("resize",()=>{fit();chrome();}); teacher(); go(-1); }
+</script>
+</body>
+</html>
