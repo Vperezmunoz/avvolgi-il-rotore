@@ -602,7 +602,7 @@ function intro(){
   <h1 style="margin-top:1.8rem">Avvolgi il rotore</h1>
   <p>Il <b>rotore</b> è la parte del motore che gira. È un nucleo di ferro con un filo di rame avvolto attorno. Quando nel filo passa corrente, il rotore diventa una calamita. Altre calamite, ferme attorno a lui, lo attraggono e lo respingono, e così il motore gira.</p>
   <p><b>La tua missione:</b> avvolgi ${f(P.n)} spire di filo da ${g(P.d)} mm attorno a un nucleo di ${g(P.a/10)} × ${g(P.b/10)} × ${g(P.h/10)} cm. Scopri quanto è lungo il filo, quanto resiste alla corrente quando è caldo e quanto è forte il suo campo magnetico.</p>
-  <p><b>Come funziona:</b> ti servono una calcolatrice e un foglio. Leggi ogni passaggio, ragiona, poi rispondi. I risultati restano nel tuo quaderno. Puoi chiudere la pagina e continuare più tardi sullo stesso computer, con lo stesso browser. Sbagliare va bene: gli errori mostrano a te e all'insegnante che cosa rivedere.</p>`,
+  <p><b>Come funziona:</b> ti servono una calcolatrice e un foglio. Leggi ogni passaggio, ragiona, poi rispondi. Puoi arrotondare un po', ma tieni almeno 3 cifre. I risultati restano nel tuo quaderno. Puoi chiudere la pagina e continuare più tardi sullo stesso computer, con lo stesso browser. Sbagliare va bene: gli errori mostrano a te e all'insegnante che cosa rivedere.</p>`,
   `<ol class="path">${UNITS.map((u,i)=>`<li><i>${i+1}</i><div><b>${u[0]}</b><span>${u[1]}</span></div></li>`).join("")}</ol>`);
   const s = saved();
   if (s){
@@ -646,8 +646,20 @@ function miss(html,head="Non ancora",codes=[]){
   mood("sad"); foot("bad",`<p class="h">${head}</p>${html}`,STEPS[at].order?"Ordina di nuovo":"Ricontrolla");
   if (tries>=2) $("reveal").hidden = false; chrome();
 }
+/* Results with endless decimals: accept a 5% difference, so rounding on the way is fine.
+   Known mistakes are checked first. A result that is only rounded too much is not counted as a mistake. */
+const ROUNDED = /^(area|R\d+|I\d+|BL|dg|BS)$/;
+const TOO_ROUNDED = "Il metodo sembra giusto, ma il risultato è arrotondato troppo. Tieni 3 cifre dopo gli zeri iniziali, per esempio 0,0457 o 81,3, e ricalcola. Non conta come errore.";
+function judge(x,vs){ // "ok", "soft" (rounded too much), or the number of the known mistake (-1 if unknown)
+  const wide = ROUNDED.test(x.k), exact = vs.some(v=>near(v,x.v,wide?.01:x.tol));
+  if (exact) return "ok";
+  const hit = x.d.findIndex(([w])=>!near(w,x.v,wide?.01:x.tol) && vs.some(v=>near(v,w,.006)));
+  if (hit>=0 || !wide) return hit;
+  if (vs.some(v=>near(v,x.v,.05))) return "ok";
+  return vs.some(v=>near(v,x.v,.1) || near(v,x.v,.15) && near(v,+x.v.toPrecision(1),1e-6)) ? "soft" : -1;
+}
 function check(){
-  const s = STEPS[at], notes = [], codes = []; let ok = true;
+  const s = STEPS[at], notes = [], codes = [], soft = []; let ok = true;
   if (s.c){
     const el = opts().find(o=>o.checked); opts().forEach(o=>o.parentNode.className="");
     if (!el) return foot("","<p>Prima scegli una risposta.</p>");
@@ -659,13 +671,15 @@ function check(){
   if (blank>=0){ foot("",`<p>Prima scrivi un numero${s.f.length>1?" in ogni casella":""}.</p>`); $(s.f[blank].k).focus(); return; }
   if (s.order) return order(vals[0]);
   s.f.forEach((x,i)=>{
-    const good = vals[i].some(v=>near(v,x.v,x.tol)), el=$(x.k);
-    el.className=""; void el.offsetWidth; el.className = good?"ok":"no";
+    const res = judge(x,vals[i]), good = res==="ok", el=$(x.k);
+    el.className=""; void el.offsetWidth; el.className = good?"ok":res==="soft"?"":"no";
+    if (res==="soft"){ soft.push([x.l,TOO_ROUNDED]); return; }
     if (!good){ ok=false;
-      const hit = x.d.findIndex(([w])=>!near(w,x.v,x.tol) && vals[i].some(v=>near(v,w,.006)));
+      const hit = res;
       codes.push(i+(hit<0?"x":""+hit));
       notes.push([x.l,hit>=0?x.d[hit][1]:"Ripassa le istruzioni una per una e controlla le unità di misura."]); }
   });
+  if (ok && soft.length) return foot("hint",`<p class="h">Ci sei quasi</p><p>${s.f.length>1?soft.map(n=>n[0]).join(", ")+": ":""}${TOO_ROUNDED}</p>`);
   ok ? pass() : miss(s.f.length===1 || notes.length>1 && notes.every(n=>n[1]===notes[0][1]) ? `<p>${notes[0][1]}</p>` : notes.map(n=>`<p>${n[0]}: ${n[1]}</p>`).join(""),"Non ancora",codes);
 }
 function lock(b){ busy=b; for (const x of document.querySelectorAll("#form button,#form input,#go,#hint,#reveal,#demo .act")) x.disabled=b; if(!b&&hinted)$("hint").disabled=true; }
